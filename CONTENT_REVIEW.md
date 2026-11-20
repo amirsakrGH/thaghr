@@ -60,6 +60,21 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 31 | 13-shuayb.md | The title «خطيب الأنبياء» and the note that the hadith for it is weak | Grading wording | Wording |
 | 32 | 13-shuayb.md | The two views on whether the old man of Madyan was Shu'ayb | Presented both, no conclusion | That this is balanced |
 
+## Batch 4 — موسى، هارون، ذو الكفل
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 33 | 14-musa.md | Ibn Abbas: Musa fulfilled the longer term: البخاري (2684) | Number from memory | Number |
+| 34 | 14-musa.md | «أصبحوا سحرة وأمسوا شهداء بررة» attributed to Ibn Abbas and others | Report from tafsir, wording from memory | Wording |
+| 35 | 14-musa.md | Al-Miqdad before Badr: البخاري (3952) | Number from memory | Number |
+| 36 | 14-musa.md | Musa and al-Khidr: البخاري (122، 4725) ومسلم (2380) | Numbers from memory | Numbers |
+| 37 | 14-musa.md | The angel of death: البخاري (1339، 3407) ومسلم (2372); «قائم يصلي في قبره»: مسلم (2375) | Numbers from memory | Numbers |
+| 38 | 14-musa.md | Seeing Allah in the Hereafter: البخاري (554) ومسلم (633) | Numbers from memory | Numbers |
+| 39 | 14-musa.md | 40 years in the wilderness «حتى يهلك الجيل…» | This is the mufassirun's explanation | Wording |
+| 40 | 15-harun.md | «قال بعض السلف: ما من أحد شفع… أعظم من شفاعة موسى لأخيه» | I'm not sure who said it (some attribute it to Aisha) | Attribution |
+| 41 | 15-harun.md | Hadith of the «منزلة»: البخاري (4416) ومسلم (2404) | Numbers from memory | Numbers |
+| 42 | 16-dhulkifl.md | The «الكفل» hadith: الترمذي (2496), with the note that most scholars say he isn't Dhul-Kifl | Number and grading from memory | Number and grading |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |

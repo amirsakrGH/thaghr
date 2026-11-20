@@ -23,9 +23,9 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 11 | يوسف | ✅ done | | | 3 |
 | 12 | أيوب | ✅ done | | | 3 |
 | 13 | شعيب | ✅ done | | | 3 |
-| 14 | موسى | ⏳ batch 4 | | | |
-| 15 | هارون | ⏳ batch 4 | | | |
-| 16 | ذو الكفل | ⏳ batch 4 (short: little authentic material) | | | |
+| 14 | موسى | ✅ done | | | 4 |
+| 15 | هارون | ✅ done | | | 4 |
+| 16 | ذو الكفل | ✅ done (short on purpose) | | | 4 |
 | 17 | داود | ⏳ batch 5 | | | |
 | 18 | سليمان | ⏳ batch 5 | | | |
 | 19 | إلياس | ⏳ batch 5 | | | |
@@ -82,3 +82,6 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/11-yusuf.md | يوسف | 2,686 | 17 | ~15 min |
 | Content/prophets/12-ayyub.md | أيوب | 917 | 8 | ~5 min |
 | Content/prophets/13-shuayb.md | شعيب | 1,131 | 8 | ~6 min |
+| Content/prophets/14-musa.md | موسى | 2,881 | 17 | ~16 min |
+| Content/prophets/15-harun.md | هارون | 792 | 7 | ~4 min |
+| Content/prophets/16-dhulkifl.md | ذو الكفل | 433 | 6 | ~2 min |
