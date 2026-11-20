@@ -4,6 +4,10 @@ static class Program
 {
     const string MutexName = "GundiBatout_SingleInstance";
     const string ShowEventName = "GundiBatout_ShowWindow";
+    const string AppId = "AmirSakr.AlGendyBatout";
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 
     [STAThread]
     static void Main(string[] args)
@@ -22,6 +26,7 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("Domain", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("Task", e.Exception); e.SetObserved(); };
 
+        SetCurrentProcessExplicitAppUserModelID(AppId);   // نفس المعرّف في اختصارات المثبّت (لا تتكرر الأيقونة في شريط المهام)
         ApplicationConfiguration.Initialize();
         Theme.LoadFonts();
 

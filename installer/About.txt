@@ -1,0 +1,22 @@
+﻿الجندى بطوط — ثغر
+"اذكر ربك وكن على ثغرك"
+
+تطبيق خفيف لويندوز يعمل بدون إنترنت تماماً، ويبقى بهدوء بجوار الساعة:
+• الأذكار والأدعية المصنّفة
+• قصص الأنبياء، السيرة النبوية، البطولات الإسلامية
+• السبحة الإلكترونية، البحث، المفضلة
+• تذكير هادئ كل ١٠ دقائق (قابل للتغيير أو الإيقاف المؤقت)
+
+لا يحتاج تثبيت .NET ولا أي خطوط — كل شيء داخل البرنامج.
+لا يتصل بالإنترنت ولا يرسل أي بيانات.
+
+بياناتك (الإعدادات، التقدم، المفضلة) تُحفظ على جهازك فقط في:
+%APPDATA%\GundiBatout
+
+الخط: Cairo — مرخّص بـ SIL Open Font License 1.1 (ملف Cairo-OFL.txt).
+
+-------------------------------------------------------------
+
+Al-Gendy Batout (Thaghr) — a lightweight, fully offline Windows tray app
+for adhkar, du'as, stories of the prophets, the Seerah and Islamic history.
+No internet, no telemetry, no extra downloads. Font: Cairo (SIL OFL 1.1).

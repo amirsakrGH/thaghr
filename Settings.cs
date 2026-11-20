@@ -34,7 +34,8 @@ public static class Settings
         IntervalMinutes = Math.Clamp(int.TryParse(Database.GetSetting("interval"), out var i) ? i : 10, 1, 240);
         NotificationsEnabled = Database.GetSetting("notify") != "0";
         DarkMode = Database.GetSetting("dark") != "0";
-        RunAtStartup = Database.GetSetting("startup") == "1";
+        // الحقيقة في الريجستري (قد يضبطها المثبّت أو يحذفها إلغاء التثبيت)
+        try { using var k = Registry.CurrentUser.OpenSubKey(RunKey); RunAtStartup = k?.GetValue(AppName) != null; } catch { RunAtStartup = false; }
         TrackRead = Database.GetSetting("track_read") != "0";
         ShowReadBadge = Database.GetSetting("show_read") != "0";
         FavoritesEnabled = Database.GetSetting("fav_enabled") != "0";
@@ -52,7 +53,6 @@ public static class Settings
         Database.SetSetting("interval", IntervalMinutes.ToString());
         Database.SetSetting("notify", NotificationsEnabled ? "1" : "0");
         Database.SetSetting("dark", DarkMode ? "1" : "0");
-        Database.SetSetting("startup", RunAtStartup ? "1" : "0");
         Database.SetSetting("track_read", TrackRead ? "1" : "0");
         Database.SetSetting("show_read", ShowReadBadge ? "1" : "0");
         Database.SetSetting("fav_enabled", FavoritesEnabled ? "1" : "0");
