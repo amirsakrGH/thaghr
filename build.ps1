@@ -15,9 +15,11 @@ Remove-Item -Recurse -Force publish, bin, obj, installer\Output -ErrorAction Sil
 foreach ($arch in 'x64', 'x86') {
     Write-Host "== Publish win-$arch ==" -ForegroundColor Cyan
     # No PublishTrimmed: trimming breaks WinForms.
+    # No EnableCompressionInSingleFile: it doubles RAM (126 MB vs 57 MB) because the runtime is unpacked into memory;
+    # the installer already compresses with LZMA2, so the download size barely changes.
     dotnet publish GundiBatout.csproj -c Release -r "win-$arch" --self-contained true `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-        -p:EnableCompressionInSingleFile=true -p:DebugType=none -o "publish\$arch"
+        -p:DebugType=none -o "publish\$arch"
     if ($LASTEXITCODE) { throw "publish $arch failed" }
 
     Write-Host "== Installer $arch ==" -ForegroundColor Cyan
