@@ -32,6 +32,7 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExe}
 SetupIconFile=..\Assets\app.ico
+WizardSmallImageFile=wizard-small-58.bmp,wizard-small-116.bmp
 OutputDir=Output
 #if Arch == "x64"
 OutputBaseFilename=Thaghr_Setup_v{#AppVersion}
@@ -65,7 +66,7 @@ Name: "startup";     Description: "{cm:StartupTask}"; Flags: unchecked
 
 [Files]
 Source: "..\publish\{#Arch}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Assets\Fonts\OFL.txt";      DestDir: "{app}"; DestName: "Cairo-OFL.txt"; Flags: ignoreversion
+Source: "..\Assets\Fonts\*-OFL.txt";    DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 ; Leftovers from the old "الجندى بطوط" install (user data is NOT here, it is in AppData)

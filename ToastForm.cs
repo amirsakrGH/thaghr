@@ -19,18 +19,23 @@ public class ToastForm : Form
     const TextFormatFlags Flags = TextFormatFlags.Right | TextFormatFlags.RightToLeft |
                                   TextFormatFlags.WordBreak | TextFormatFlags.NoPadding;
 
-    public static void ShowToast(Item item)
+    readonly Action _onClick;
+
+    /// <summary>onClick اختياري (مثل فتح أذكار الصباح)؛ بدونه النقر يغلق الإشعار فقط</summary>
+    public static void ShowToast(Item item, Action onClick = null)
     {
         try { _current?.Close(); } catch { }
-        _current = new ToastForm(item);
+        _current = new ToastForm(item, onClick);
         _current.Show();
     }
 
-    ToastForm(Item item)
+    ToastForm(Item item, Action onClick)
     {
         _item = item;
-        _body = item.Body;
-        _src = item.Source ?? "";
+        _onClick = onClick;
+        _body = ArabicText.Display(item.Body);
+        _src = ArabicText.Display(item.Source ?? "");
+        Cursor = onClick != null ? Cursors.Hand : Cursors.Default;
 
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -50,7 +55,7 @@ public class ToastForm : Form
         Location = new Point(wa.Right - Width - 16, wa.Bottom - Height - 16);
         Region = new Region(Theme.RoundRect(new Rectangle(0, 0, Width, Height), 14));
 
-        Click += (_, _) => Close();
+        Click += (_, _) => { Close(); _onClick?.Invoke(); };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
     }
@@ -80,6 +85,9 @@ public class ToastForm : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         using (var gold = new SolidBrush(Theme.Gold))
             g.FillRectangle(gold, Width - 5, 0, 5, Height);
+        using (var pen = new Pen(Theme.Border))
+        using (var path = Theme.RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), 14))
+            g.DrawPath(pen, path);
 
         int textW = Width - 44;
         var r = new Rectangle(14, 12, textW, Height - 24);

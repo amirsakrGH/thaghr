@@ -2,7 +2,7 @@ using System.Drawing.Drawing2D;
 
 namespace Thaghr;
 
-public record IndexItem(int Ord, string Group, string Title, string Caption, string Subtitle, bool Read, bool Last, bool Fav = false);
+public record IndexItem(int Ord, string Group, string Title, string Caption, string Subtitle, bool Read, bool Last, bool Fav = false, int Minutes = 0, double Pct = 0);
 
 /// <summary>فهرس القصص (أنبياء/بطولات/سيرة): بطاقات متجاوبة مع عناوين مجموعات، تتغير الأعمدة حسب عرض النافذة فلا تتداخل</summary>
 public class StoryGrid : ScrollCanvas
@@ -127,7 +127,7 @@ public class StoryGrid : ScrollCanvas
             using (var path = Theme.RoundRect(r, 14))
             {
                 using (var br = new SolidBrush(hot ? Theme.CardHover : Theme.Card)) g.FillPath(br, path);
-                using var pen = new Pen(it.Last ? Theme.Gold : hot ? Theme.Gold : Color.FromArgb(110, Theme.Gold), hot || it.Last ? 2f : 1.2f);
+                using var pen = new Pen(it.Last || hot ? Theme.Accent : Theme.Border, hot || it.Last ? 2f : 1.2f);
                 g.DrawPath(pen, path);
             }
 
@@ -141,11 +141,20 @@ public class StoryGrid : ScrollCanvas
             if (!string.IsNullOrEmpty(it.Subtitle))
                 TextRenderer.DrawText(g, it.Subtitle, _subFont, new Rectangle(r.X + 10, r.Bottom - 40, r.Width - 20, 30), Theme.Gold, Center | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
 
-            TextRenderer.DrawText(g, it.Ord < 100 ? it.Ord.ToString() : "", _numFont, new Rectangle(r.Right - 36, r.Y + 8, 28, 18), Theme.SubText, Center);
+            TextRenderer.DrawText(g, it.Ord < 100 ? ArabicText.Num(it.Ord) : "", _numFont, new Rectangle(r.Right - 36, r.Y + 8, 28, 18), Theme.SubText, Center);
             if (it.Fav)
                 TextRenderer.DrawText(g, "★", _hdrFont, new Rectangle(r.X + 8, r.Y + 26, 26, 24), Theme.Gold, Center);
             if (it.Read)
                 TextRenderer.DrawText(g, "✓ مقروء", _numFont, new Rectangle(r.X + 8, r.Y + 8, 70, 18), Theme.Success, Center);
+            else if (it.Minutes > 0)
+                TextRenderer.DrawText(g, "⏱ " + ArabicText.Num(it.Minutes) + " د", _numFont, new Rectangle(r.X + 8, r.Y + 8, 70, 18), Theme.SubText, Center);
+            // شريط الإكمال أسفل البطاقة
+            if (it.Pct > 0.01 && !it.Read)
+            {
+                int pw = (int)((r.Width - 28) * Math.Min(1, it.Pct));
+                using (var br = new SolidBrush(Theme.Border)) g.FillRectangle(br, r.X + 14, r.Bottom - 8, r.Width - 28, 3);
+                using (var br = new SolidBrush(Theme.Accent)) g.FillRectangle(br, r.Right - 14 - pw, r.Bottom - 8, pw, 3);
+            }
         }
     }
 

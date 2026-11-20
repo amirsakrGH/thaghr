@@ -42,8 +42,40 @@ static class UiSnapshot
 
     static IEnumerable<(string, Func<Form>)> Targets()
     {
-        yield return ("settings", () => new SettingsForm());
-        yield return ("main", () => new MainForm(null));
+        string[] pages = { "look", "remind", "prayer", "read", "system", "about" };
+        foreach (var p in Palette.All)
+        {
+            var pal = p;
+            foreach (var page in pages)
+            {
+                var pg = page;
+                yield return ($"settings-{pal.Key}-{pg}", () => { Theme.P = pal; Theme.Scale = 1f; var f = new SettingsForm(); f.ShowPage(pg); return f; });
+            }
+            foreach (var sec in new[] { MainForm.Home, Database.Adhkar, Database.Prophets, MainForm.Tasbih })
+            {
+                var sc = sec;
+                yield return ($"main-{pal.Key}-{sc}", () => { Theme.P = pal; Theme.Scale = 1f; var f = new MainForm(null); f.ShowSection(sc); return f; });
+            }
+        }
+        foreach (var pal in new[] { Palette.Get("thaghr"), Palette.Get("raqq") })
+        {
+            var pp = pal;
+            yield return ($"reader-{pp.Key}", () =>
+            {
+                Theme.P = pp; Theme.Scale = 1f;
+                var f = new MainForm(null);
+                f.ShowSection(Database.Prophets);
+                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 6, false });
+                return f;
+            });
+        }
+        // محاكاة ١٢٥٪ و١٥٠٪: الخطوط تكبر كما تكبر مع DPI، والتخطيط يجب ألا يتداخل
+        foreach (var scale in new[] { 1.25f, 1.5f })
+            foreach (var page in pages)
+            {
+                var pg = page; var k = scale;
+                yield return ($"settings-scale{(int)(k * 100)}-{pg}", () => { Theme.P = Palette.Get("thaghr"); Theme.Scale = k; var f = new SettingsForm(); f.ShowPage(pg); return f; });
+            }
     }
 }
 #endif

@@ -24,10 +24,13 @@
       </PropertyGroup>
 
   <ItemGroup>
+    <!-- مشروع الاختبارات منفصل -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
     <!-- الخط والأيقونة داخل الـ EXE نفسه -->
     <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="Thaghr.Fonts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/app.ico" LogicalName="Thaghr.app.ico" />
-    <None Include="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="OFL.txt" />
+    <None Include="Assets\Fonts\*-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

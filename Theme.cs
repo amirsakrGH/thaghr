@@ -5,29 +5,30 @@ namespace Thaghr;
 /// <summary>الألوان والخطوط: كحلي ليلي + ذهبي مطفأ (الوضع الداكن افتراضي)</summary>
 public static class Theme
 {
-    public static bool Dark = true;
+    /// <summary>الثيم الحالي؛ الألوان نفسها في Palettes.cs (المكان الوحيد للألوان في التطبيق)</summary>
+    public static Palette P = Palette.Get(Palette.DefaultKey);
+    public static bool Dark => P.IsDark;
 
-    // ───── لوحة الألوان (المكان الوحيد للألوان في التطبيق) — كل الأزواج تحقق WCAG AA ≥ 4.5:1 ─────
-    public static Color Bg        => Dark ? Color.FromArgb(13, 22, 38)   : Color.FromArgb(246, 244, 238);  // #0D1626 كحلي ليلي
-    public static Color Sidebar   => Dark ? Color.FromArgb(9, 16, 29)    : Color.FromArgb(232, 228, 216);
-    public static Color Card      => Dark ? Color.FromArgb(22, 34, 56)   : Color.FromArgb(255, 255, 255);  // #162238
-    public static Color CardHover => Dark ? Color.FromArgb(30, 46, 74)   : Color.FromArgb(240, 236, 224);
-    public static Color Text      => Dark ? Color.FromArgb(240, 236, 224) : Color.FromArgb(28, 36, 50);    // 15.3:1 / 14.2:1
-    public static Color SubText   => Dark ? Color.FromArgb(150, 163, 184) : Color.FromArgb(88, 98, 112);   // ≥ 6.2:1 / ≥ 4.8:1
-    /// <summary>الذهبي المطفأ؛ في الوضع الفاتح أغمق ليبقى مقروءاً كنص (5.8:1 بدلاً من 2.05:1)</summary>
-    public static Color Gold      => Dark ? Color.FromArgb(201, 169, 97) : Color.FromArgb(120, 90, 28);
-    public static Color OnGold    => Dark ? Navy : Color.White;             // النص فوق زر ذهبي
-    public static Color Green     => Color.FromArgb(76, 107, 78);           // #4C6B4E أخضر عسكري هادئ
-    public static Color GreenChip => Color.FromArgb(146, 197, 148);         // خلفية شريحة التصنيف المختارة (نصها Navy)
-    public static Color Success   => Dark ? GreenChip : Color.FromArgb(52, 98, 56);  // «✓ مقروء»
-    public static Color VerseBg   => Dark ? Color.FromArgb(28, 44, 70)   : Color.FromArgb(250, 243, 224);
-    public static Color VerseText => Dark ? Color.FromArgb(246, 232, 190) : Text;
-    public static readonly Color Navy = Color.FromArgb(13, 22, 38);
+    public static Color Bg        => P.Bg;
+    public static Color Sidebar   => P.Sidebar;
+    public static Color Card      => P.Card;
+    public static Color CardHover => P.CardHover;
+    public static Color Text      => P.Text;
+    public static Color SubText   => P.SubText;
+    public static Color Gold      => P.Gold;
+    public static Color OnGold    => P.OnGold;
+    public static Color Accent    => P.Accent;
+    public static Color OnAccent  => P.OnAccent;
+    public static Color Selection => P.Selection;
+    public static Color Border    => P.Border;
+    public static Color Success   => P.Success;
+    public static Color VerseBg   => P.VerseBg;
+    public static Color VerseText => P.Text;
 
     // ───── الخط: Cairo مدمج داخل البرنامج (لا يحتاج تثبيتاً) ─────
     const string FontFamilyName = "Cairo";
     static readonly System.Drawing.Text.PrivateFontCollection _fonts = new();   // يبقى حياً طوال عمر التطبيق
-    static FontFamily _family;
+    static FontFamily _family, _amiri;
 
     [System.Runtime.InteropServices.DllImport("gdi32.dll")]
     static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
@@ -52,11 +53,24 @@ public static class Theme
             catch (Exception ex) { Log.Error("Font " + name, ex); }
         }
         _family = _fonts.Families.FirstOrDefault(f => f.Name == FontFamilyName);
+        _amiri = _fonts.Families.FirstOrDefault(f => f.Name == "Amiri");
     }
 
+    /// <summary>خط القراءة الطويلة: Cairo أو Amiri حسب الإعدادات (Amiri يُكبَّر قليلاً لأن حروفه أصغر بصرياً)</summary>
+    public static Font ReadingFont(float size, FontStyle style = FontStyle.Regular) =>
+        Settings.ReadingFont == "amiri" ? QuranFont(size, style) : Font(size, style);
+
+    /// <summary>الآيات بخط نسخي (Amiri) فيه علامات المصحف (۝ ۖ ۚ) التي لا يحويها Cairo</summary>
+    public static Font QuranFont(float size, FontStyle style = FontStyle.Regular) =>
+        _amiri != null ? new Font(_amiri, size * 1.15f * Scale, style, GraphicsUnit.Point) : Font(size, style);
+
     /// <summary>السلسلة: Cairo المدمج ← Segoe UI ← Tahoma (فلا تظهر مربعات أبداً)</summary>
+    /// <summary>مقياس خط الواجهة من الإعدادات (٠٫٩ – ١٫٤)</summary>
+    public static float Scale = 1f;
+
     public static Font Font(float size, FontStyle style = FontStyle.Regular)
     {
+        size *= Scale;
         if (_family != null) return new Font(_family, size, style, GraphicsUnit.Point);
         foreach (var n in new[] { "Segoe UI", "Tahoma" })
         {

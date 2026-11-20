@@ -1,11 +1,17 @@
 namespace Thaghr;
 
+/// <summary>
+/// النافذة الرئيسية: شريط أقسام يميناً، وترويسة (عنوان + بحث + تبويبات)، والمحتوى.
+/// اختصارات: Ctrl+F بحث، Ctrl+, الإعدادات، F11 وضع التركيز، Esc للخروج من وضع التركيز/البحث/القصة،
+/// Ctrl+1..9 الأقسام.
+/// </summary>
 public class MainForm : Form
 {
     public bool ExitRequested;
 
     readonly Action _openSettings;
-    readonly ContentView _view = new() { Dock = DockStyle.Fill };
+    readonly HomeView _home = new() { Dock = DockStyle.Fill };
+    readonly ContentView _view = new() { Dock = DockStyle.Fill, Visible = false };
     readonly StoryGrid _grid = new() { Dock = DockStyle.Fill, Visible = false };
     readonly StoryReader _reader = new() { Dock = DockStyle.Fill, Visible = false };
     readonly TasbihPanel _tasbih = new() { Dock = DockStyle.Fill, Visible = false };
@@ -14,40 +20,41 @@ public class MainForm : Form
     readonly Label _title = new();
     readonly TextBox _search = new();
     readonly Label _hint = new();
-    readonly Button _back = new();
-    readonly Button _favFilter = new();
-    bool _favOnly;
+    readonly UiButton _back = new("→ الفهرس");
+    readonly UiButton _continue = new("أكمل من حيث توقفت");
+    readonly UiButton _favFilter = new("☆ المفضلة فقط");
+    bool _favOnly, _focus;
     readonly FlowLayoutPanel _tabs = new();
     readonly FlowLayoutPanel _subTabs = new();
-    readonly List<Button> _nav = new();
-    readonly List<Button> _tabButtons = new();
-    readonly List<Button> _subButtons = new();
+    readonly List<NavItem> _nav = new();
+    readonly List<NavItem> _tabButtons = new();
+    readonly List<NavItem> _subButtons = new();
     readonly List<Control> _sidebarItems = new();
+
+    public const string Home = "home", Favorites = "favorites", Tasbih = "tasbih";
 
     static readonly (string Text, string Key)[] Sections =
     {
-        ("الأذكار (الورد اليومي)", Database.Adhkar),
-        ("البطولات الإسلامية", Database.Battles),
+        ("اليوم", Home),
+        ("الأذكار والأدعية", Database.Adhkar),
         ("قصص الأنبياء", Database.Prophets),
         ("السيرة النبوية", Database.Seerah),
+        ("البطولات الإسلامية", Database.Battles),
         ("رفيق الميدان", Database.Companion),
-        ("السبحة", "tasbih"),
+        ("المفضلة", Favorites),
+        ("السبحة", Tasbih),
     };
 
     static readonly (string Text, string Key)[] AdhkarTabs =
     {
-        ("الصباح", "morning"),
-        ("المساء", "evening"),
-        ("بعد الصلاة", "prayer"),
-        ("النوم", "sleep"),
-        ("الاستيقاظ", "wake"),
-        ("أدعية مختارة", "dua"),
+        ("الصباح", "morning"), ("المساء", "evening"), ("بعد الصلاة", "prayer"),
+        ("النوم", "sleep"), ("الاستيقاظ", "wake"), ("أدعية مختارة", "dua"),
     };
 
-    string _section = Database.Adhkar;
+    string _section = Home;
     string _tab = "morning";
-    string _duaCat;                 // null = كل الأدعية
-    List<StoryRow> _stories = new(); // قصص القسم الحالي
+    string _duaCat;                  // null = كل الأدعية
+    List<StoryRow> _stories = new(); // فهرس القسم الحالي (بلا النصوص الكاملة)
     StoryRow _story;                 // القصة المفتوحة
 
     public MainForm(Action openSettings)
@@ -56,14 +63,16 @@ public class MainForm : Form
 
         Text = "ثغر";
         Icon = Theme.AppIcon;
-        Size = new Size(1100, 720);
+        Size = new Size(1120, 740);
         MinimumSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
         RightToLeft = RightToLeft.Yes;
+        RightToLeftLayout = false;   // الترتيب يدوي (Dock يمين للشريط) فلا نقلب الإحداثيات
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.Font(11f);
         DoubleBuffered = true;
+        KeyPreview = true;
 
         BuildSidebar();
         BuildHeader();
@@ -73,6 +82,7 @@ public class MainForm : Form
         Controls.Add(_grid);
         Controls.Add(_tasbih);
         Controls.Add(_view);
+        Controls.Add(_home);
         Controls.Add(_header);
         Controls.Add(_sidebar);
 
@@ -80,13 +90,26 @@ public class MainForm : Form
         _tab = h < 12 ? "morning" : h < 21 ? "evening" : "sleep";
 
         _view.Copied += () => FlashHint("تم النسخ ✓");
-        _grid.Selected += it => OpenStory(it.Ord);
+        _view.FavToggled += it =>
+        {
+            bool now = !Database.IsFav("item", it.Id);
+            Database.SetFav("item", it.Id, now);
+            FlashHint(now ? "أُضيف إلى المفضلة ★" : "أُزيل من المفضلة");
+            LoadItems(keepScroll: true);
+        };
+        _grid.Selected += it => OpenStory(it.Ord, resume: true);
+        _grid.ContextRequested += ShowItemMenu;
         _reader.Prev += () => Step(-1);
         _reader.Next += () => Step(+1);
         _reader.Index += CloseStory;
         _reader.FavToggled += ToggleCurrentFav;
-        _reader.ScaleChanged += sc => Settings.SaveReaderScale(sc);
-        _grid.ContextRequested += ShowItemMenu;
+        _reader.ScaleChanged += sc => { Settings.SaveReaderScale(sc); };
+        _reader.FocusToggled += () => SetFocusMode(!_focus);
+        _reader.DiacriticsToggled += () => { Settings.ShowDiacritics = !Settings.ShowDiacritics; Settings.Save(); };
+        _reader.PositionChanged += pos =>
+        {
+            if (_story != null && Settings.IsTracked(_story.Section)) Database.SaveReading(_story.Section, _story.Ord, pos);
+        };
         _reader.ReachedEnd += () =>
         {
             if (_story == null || !Settings.IsTracked(_story.Section)) return;
@@ -94,193 +117,190 @@ public class MainForm : Form
         };
 
         Resize += (_, _) => AdaptSidebar();
-        ShowSection(Database.Adhkar);
+        ShowSection(Home);
         AdaptSidebar();
     }
 
-    // ───────────── الشريط الجانبي (يتكيف مع عرض النافذة) ─────────────
+    public string CurrentSection => _section == Database.Adhkar ? "adhkar:" + _tab : _section;
+
+    // ───────────── لوحة المفاتيح ─────────────
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        switch (keyData)
+        {
+            case Keys.Control | Keys.F:
+                if (_focus) SetFocusMode(false);
+                _search.Focus(); _search.SelectAll(); return true;
+            case Keys.Control | Keys.Oemcomma:
+                _openSettings?.Invoke(); return true;
+            case Keys.F11:
+                if (_story != null) SetFocusMode(!_focus); return true;
+            case Keys.Escape:
+                if (_focus) SetFocusMode(false);
+                else if (_search.Text.Length > 0) _search.Text = "";
+                else if (_story != null) CloseStory();
+                else return base.ProcessCmdKey(ref msg, keyData);
+                return true;
+        }
+        if ((keyData & Keys.Control) != 0)
+        {
+            int n = (keyData & Keys.KeyCode) - Keys.D1;
+            if (n >= 0 && n < Sections.Length) { ShowSection(Sections[n].Key); return true; }
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    /// <summary>وضع التركيز: القراءة بملء النافذة بلا شريط جانبي ولا ترويسة</summary>
+    void SetFocusMode(bool on)
+    {
+        _focus = on && _story != null;
+        _sidebar.Visible = !_focus;
+        _header.Visible = !_focus;
+        _reader.FocusMode = _focus;
+        _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
+        _reader.Focus();
+    }
+
+    // ───────────── الشريط الجانبي ─────────────
 
     void BuildSidebar()
     {
         _sidebar.BackColor = Theme.Sidebar;
+        var logo = new LogoBox { Size = new Size(48, 48) };
+        var name = new Label { Text = "ثغر", Font = Theme.Font(18f, FontStyle.Bold), ForeColor = Theme.Gold, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false };
+        var sub = new Label { Text = "اذكر ربك وكن على ثغرك", Font = Theme.Font(9.5f), ForeColor = Theme.SubText, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false };
+        _sidebar.Controls.AddRange(new Control[] { logo, name, sub });
+        _sidebarItems.AddRange(new Control[] { logo, name, sub });
 
-        var logo = new Label
-        {
-            Text = "ثغر",
-            Font = Theme.Font(20f, FontStyle.Bold),
-            ForeColor = Theme.Gold,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(0, 24),
-            Size = new Size(_sidebar.Width, 50),
-        };
-        var sub = new Label
-        {
-            Text = "اذكر ربك وكن على ثغرك",
-            Font = Theme.Font(10f),
-            ForeColor = Theme.SubText,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(0, 74),
-            Size = new Size(_sidebar.Width, 26),
-        };
-        _sidebar.Controls.Add(logo);
-        _sidebar.Controls.Add(sub);
-        _sidebarItems.Add(logo);
-        _sidebarItems.Add(sub);
-
-        int y = 130;
         foreach (var (text, key) in Sections)
         {
-            var b = MakeNavButton(text);
-            b.Location = new Point(0, y);
-            b.Tag = key;
+            var b = new NavItem(text) { Tag = key, TabIndex = _nav.Count };
             b.Click += (_, _) => ShowSection(key);
             _sidebar.Controls.Add(b);
             _nav.Add(b);
             _sidebarItems.Add(b);
-            y += 56;
         }
 
-        var settings = MakeNavButton("الإعدادات");
-        settings.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        settings.Location = new Point(0, _sidebar.Height - 70);
+        var settings = new NavItem("⚙ الإعدادات") { Anchor = AnchorStyles.Bottom | AnchorStyles.Right, TabIndex = 50 };
         settings.Click += (_, _) => _openSettings?.Invoke();
         _sidebar.Controls.Add(settings);
         _sidebarItems.Add(settings);
     }
 
-    /// <summary>عرض الشريط الجانبي نحو خُمس النافذة بين ١٧٠ و٢٤٠ بكسل</summary>
+    /// <summary>عرض الشريط الجانبي نحو خُمس النافذة بين ١٨٠ و٢٤٠ بكسل، والعناصر بارتفاع الخط الحالي</summary>
     void AdaptSidebar()
     {
-        int w = Math.Clamp(ClientSize.Width / 5, 170, 240);
-        if (_sidebar.Width == w) return;
+        int w = Math.Clamp(ClientSize.Width / 5, 180, 240);
         _sidebar.Width = w;
-        foreach (var c in _sidebarItems) c.Width = w;
-    }
-
-    Button MakeNavButton(string text)
-    {
-        var b = new Button
-        {
-            Text = text,
-            Size = new Size(_sidebar.Width, 52),
-            FlatStyle = FlatStyle.Flat,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(0, 0, 22, 0),
-            Font = Theme.Font(12.5f, FontStyle.Bold),
-            ForeColor = Theme.Text,
-            BackColor = Theme.Sidebar,
-            Cursor = Cursors.Hand,
-            RightToLeft = RightToLeft.Yes,
-        };
-        b.FlatAppearance.BorderSize = 0;
-        b.FlatAppearance.MouseOverBackColor = Theme.CardHover;
-        return b;
+        var logo = _sidebarItems[0];
+        logo.Location = new Point((w - logo.Width) / 2, 16);
+        int nameH = _sidebarItems[1].Font.Height + 6, subH = _sidebarItems[2].Font.Height + 4;
+        _sidebarItems[1].Bounds = new Rectangle(0, 68, w, nameH);
+        _sidebarItems[2].Bounds = new Rectangle(0, 68 + nameH, w, subH);
+        int itemH = _nav[0].Font.Height + 18;
+        int y = 68 + nameH + subH + 16;
+        foreach (var b in _nav) { b.Bounds = new Rectangle(8, y, w - 16, itemH); y += itemH + 4; }
+        var settings = _sidebarItems[^1];
+        settings.Bounds = new Rectangle(8, _sidebar.ClientSize.Height - itemH - 14, w - 16, itemH);
     }
 
     // ───────────── الترويسة ─────────────
 
-    Button MakeChip(string text, object tag, EventHandler click)
+    NavItem MakeChip(string text, object tag, Action click)
     {
-        var tb = new Button
-        {
-            Text = text,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlatStyle = FlatStyle.Flat,
-            Font = Theme.Font(11f, FontStyle.Bold),
-            Padding = new Padding(8, 2, 8, 2),
-            Margin = new Padding(6, 0, 6, 0),
-            Cursor = Cursors.Hand,
-            Tag = tag,
-        };
-        tb.FlatAppearance.BorderSize = 0;
-        tb.Click += click;
-        return tb;
+        var b = new NavItem(text) { Tag = tag, Margin = new Padding(4, 0, 4, 0) };
+        b.Font = Theme.Font(10.5f, FontStyle.Bold);
+        b.Size = new Size(TextRenderer.MeasureText(text, b.Font).Width + 40, b.Font.Height + 14);
+        b.Click += (_, _) => click();
+        return b;
     }
 
     void BuildHeader()
     {
         _header.BackColor = Theme.Bg;
-        _title.Font = Theme.Font(22f, FontStyle.Bold);
+        _title.Font = Theme.Font(16.5f, FontStyle.Bold);
         _title.ForeColor = Theme.Text;
         _title.AutoSize = false;
         _title.AutoEllipsis = true;
-        _title.TextAlign = ContentAlignment.MiddleLeft;   // في الواجهة العربية MiddleLeft = يمين الشاشة
+        _title.UseMnemonic = false;
+        _title.TextAlign = ContentAlignment.MiddleLeft;   // مع RightToLeft = Yes يصير «يسار» = يمين الشاشة
         _title.Dock = DockStyle.Top;
-        _title.Height = 52;
+        _title.Height = Math.Max(56, _title.Font.Height + 22);
         _title.Padding = new Padding(0, 0, 22, 0);
 
         _tabs.Dock = DockStyle.Fill;
         _tabs.RightToLeft = RightToLeft.Yes;
-        _tabs.FlowDirection = FlowDirection.LeftToRight;   // مع RTL يبدأ من اليمين
+        _tabs.FlowDirection = FlowDirection.RightToLeft;
         _tabs.Padding = new Padding(16, 2, 16, 0);
         _tabs.WrapContents = false;
-        _tabs.AutoScroll = false;
-
+        _tabs.BackColor = Theme.Bg;
         foreach (var (text, key) in AdhkarTabs)
         {
-            var tb = MakeChip(text, key, (s, _) => { _tab = (string)((Button)s).Tag; LoadItems(); RefreshStyles(); });
+            var tb = MakeChip(text, key, () => { _tab = key; LoadItems(); RefreshStyles(); });
             _tabs.Controls.Add(tb);
             _tabButtons.Add(tb);
         }
 
         _subTabs.Dock = DockStyle.Bottom;
-        _subTabs.Height = 88;
         _subTabs.RightToLeft = RightToLeft.Yes;
-        _subTabs.FlowDirection = FlowDirection.LeftToRight;
+        _subTabs.FlowDirection = FlowDirection.RightToLeft;
         _subTabs.Padding = new Padding(16, 2, 16, 0);
         _subTabs.WrapContents = true;
-        _subTabs.AutoScroll = false;
+        _subTabs.AutoSize = false;
         _subTabs.Visible = false;
+        _subTabs.BackColor = Theme.Bg;
 
-        _search.Font = Theme.Font(11f);
-        _search.Width = 230;
-        _search.Location = new Point(20, 10);
+        _search.Font = Theme.Font(10.5f);
+        _search.Width = 240;
         _search.BackColor = Theme.Card;
         _search.ForeColor = Theme.Text;
         _search.BorderStyle = BorderStyle.FixedSingle;
         _search.RightToLeft = RightToLeft.Yes;
-        _search.PlaceholderText = "ابحث في كل الأقسام...";
+        _search.PlaceholderText = "ابحث في كل الأقسام… (Ctrl+F)";
+        _search.AccessibleName = "بحث";
         _search.TextChanged += (_, _) => LoadItems();
 
         _hint.AutoSize = true;
         _hint.Font = Theme.Font(10f);
         _hint.ForeColor = Theme.Gold;
-        _hint.Location = new Point(500, 16);
 
-        _back.Text = "→ الفهرس";
-        _back.Font = Theme.Font(10.5f, FontStyle.Bold);
-        _back.FlatStyle = FlatStyle.Flat;
-        _back.FlatAppearance.BorderSize = 0;
-        _back.BackColor = Theme.Gold;
-        _back.ForeColor = Theme.OnGold;
-        _back.Cursor = Cursors.Hand;
-        _back.RightToLeft = RightToLeft.Yes;
-        _back.Size = new Size(130, 34);
-        _back.Location = new Point(270, 11);
         _back.Visible = false;
-        _back.TabStop = false;
         _back.Click += (_, _) => CloseStory();
-
-        _favFilter.Font = Theme.Font(10.5f, FontStyle.Bold);
-        _favFilter.FlatStyle = FlatStyle.Flat;
-        _favFilter.FlatAppearance.BorderSize = 0;
-        _favFilter.Cursor = Cursors.Hand;
-        _favFilter.RightToLeft = RightToLeft.Yes;
-        _favFilter.Size = new Size(150, 34);
-        _favFilter.Location = new Point(270, 11);
+        _continue.Visible = false;
+        _continue.Click += (_, _) =>
+        {
+            int last = Database.LastOrd(_section);
+            if (last >= 0) OpenStory(last, resume: true);
+        };
         _favFilter.Visible = false;
-        _favFilter.TabStop = false;
         _favFilter.Click += (_, _) => { _favOnly = !_favOnly; LoadItems(); };
-        _title.Controls.Add(_favFilter);
 
-        _title.Controls.Add(_back);
-        _title.Controls.Add(_search);
-        _title.Controls.Add(_hint);
+        foreach (var c in new Control[] { _search, _back, _continue, _favFilter, _hint })
+        {
+            _title.Controls.Add(c);
+            c.VisibleChanged += (_, _) => PlaceHeaderControls();   // Visible يُقرأ false والنافذة مخفية؛ نعيد الترتيب عند الظهور
+        }
+        _title.Resize += (_, _) => PlaceHeaderControls();
 
         _header.Controls.Add(_tabs);
         _header.Controls.Add(_subTabs);
         _header.Controls.Add(_title);
+    }
+
+    /// <summary>البحث في أقصى اليسار، ثم الأزرار؛ كلها في منتصف شريط العنوان عمودياً</summary>
+    void PlaceHeaderControls()
+    {
+        int x = 20, mid = _title.Height / 2;
+        _search.Location = new Point(x, mid - _search.Height / 2);
+        x += _search.Width + 12;
+        foreach (var b in new Control[] { _back, _continue, _favFilter })
+        {
+            if (!b.Visible) continue;
+            b.Location = new Point(x, mid - b.Height / 2);
+            x += b.Width + 8;
+        }
+        _hint.Location = new Point(x + 8, mid - _hint.Height / 2);
     }
 
     readonly System.Windows.Forms.Timer _hintTimer = new() { Interval = 1800 };
@@ -288,6 +308,7 @@ public class MainForm : Form
     void FlashHint(string text)
     {
         _hint.Text = text;
+        PlaceHeaderControls();
         _hintTimer.Tick -= HideHint;
         _hintTimer.Tick += HideHint;
         _hintTimer.Stop();
@@ -296,14 +317,16 @@ public class MainForm : Form
 
     void HideHint(object s, EventArgs e) { _hint.Text = ""; _hintTimer.Stop(); }
 
-    // ───────────── التنقل بين الأقسام والقصص ─────────────
+    // ───────────── التنقل ─────────────
 
     static bool IsStorySection(string s) => s is Database.Battles or Database.Prophets or Database.Seerah or Database.Companion;
 
-    void ShowSection(string key)
+    /// <summary>key قد يكون «adhkar:morning» لفتح تبويب محدد</summary>
+    public void ShowSection(string key)
     {
+        if (key.StartsWith("adhkar:")) { _tab = key[7..]; key = Database.Adhkar; }
+        LeaveStory();
         _search.Text = "";
-        _story = null;
         _favOnly = false;
         _section = key;
         _stories = IsStorySection(key) ? Database.GetStories(key) : new List<StoryRow>();
@@ -311,67 +334,96 @@ public class MainForm : Form
         RefreshStyles();
     }
 
-    void OpenStory(int ord)
+    /// <summary>إعادة العرض الحالي بعد تغيير إعداد (التشكيل، الخط، المفضلة…) دون فقدان المكان</summary>
+    public void Reload()
     {
+        _tasbih.Restyle();
+        if (_story != null) { _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons); _reader.ApplyScale(Settings.ReaderScale); _reader.Restyle(); return; }
+        LoadItems(keepScroll: true);
+    }
+
+    void OpenStory(int ord, bool resume)
+    {
+        LeaveStory();
         _story = _stories.FirstOrDefault(s => s.Ord == ord);
         if (_story == null) return;
         if (Settings.IsTracked(_section)) Database.SetLastOrd(_section, ord);
-        LoadItems();
+        Database.SetSetting("last_story", _section + ":" + ord);
+        double start = resume && Settings.IsTracked(_section) ? Database.GetReading(_section, ord).Pos : 0;
+        if (start >= 0.98) start = 0;   // قصة مكتملة تُفتح من بدايتها
+        LoadItems(startPos: start);
+        _reader.Focus();
+    }
+
+    /// <summary>حفظ موضع القراءة قبل مغادرة القصة</summary>
+    void LeaveStory()
+    {
+        if (_story != null) _reader.FlushPosition();
+        if (_focus) SetFocusMode(false);
+        _story = null;
+        _reader.Clear();
     }
 
     void CloseStory()
     {
-        _story = null;
+        LeaveStory();
         LoadItems();
     }
 
     void Step(int dir)
     {
+        if (_story == null) return;
         int i = _stories.FindIndex(s => s.Ord == _story.Ord) + dir;
         if (i < 0 || i >= _stories.Count) return;
-        OpenStory(_stories[i].Ord);
+        OpenStory(_stories[i].Ord, resume: false);
     }
 
-    string IndexCaption(StoryRow s) => s.Section == Database.Prophets ? (s.Title == "محمد" ? "صلى الله عليه وسلم" : "عليه السلام") : "";
+    static string IndexCaption(StoryRow s) => s.Section == Database.Prophets ? (s.Title == "محمد" ? "صلى الله عليه وسلم" : "عليه السلام") : "";
 
-    void LoadItems()
+    void LoadItems(bool keepScroll = false, double startPos = 0)
     {
         bool searching = _search.Text.Trim().Length >= 2;
-        bool tasbih = _section == "tasbih" && !searching;
+        bool home = _section == Home && !searching;
+        bool tasbih = _section == Tasbih && !searching;
         bool story = IsStorySection(_section) && !searching;
         bool reading = story && _story != null;
         bool index = story && _story == null;
         bool showTabs = _section == Database.Adhkar && !searching;
         bool showSub = showTabs && _tab == "dua";
 
+        _home.Visible = home;
         _tasbih.Visible = tasbih;
         _grid.Visible = index;
         _reader.Visible = reading;
-        _view.Visible = !tasbih && !index && !reading;
+        _view.Visible = !home && !tasbih && !index && !reading;
         _back.Visible = reading;
+        int last = index && Settings.IsTracked(_section) ? Database.LastOrd(_section) : -1;
+        _continue.Visible = index && last >= 0;
         _favFilter.Visible = index && Settings.FavoritesEnabled;
         _favFilter.Text = _favOnly ? "★ كل القصص" : "☆ المفضلة فقط";
-        _favFilter.BackColor = _favOnly ? Theme.Gold : Theme.Card;
-        _favFilter.ForeColor = _favOnly ? Theme.OnGold : Theme.Text;
+        _favFilter.Width = TextRenderer.MeasureText(_favFilter.Text, _favFilter.Font).Width + 36;
         _tabs.Visible = showTabs;
         _subTabs.Visible = showSub;
-        _header.Height = 52 + (showTabs ? 52 : 0) + (showSub ? 88 : 0) + 12;
+        int chipH = _tabButtons[0].Height + 12;
+        if (showSub) BuildSubTabs();
+        _header.Height = _title.Height + (showTabs ? chipH : 0) + (showSub ? _subTabs.Height : 0) + 8;
+        PlaceHeaderControls();
 
         _title.Text = searching ? "نتائج البحث" : Sections.First(s => s.Key == _section).Text;
 
-        if (tasbih) return;
+        if (home) { _home.SetSections(BuildHome()); return; }
+        if (tasbih) { _tasbih.Focus(); return; }
 
         if (reading)
         {
             int i = _stories.FindIndex(s => s.Ord == _story.Ord);
             _title.Text = _story.Title;
-            _back.Text = "→ الفهرس";
             _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
             _reader.ApplyScale(Settings.ReaderScale);
-            _reader.SetStory(_story,
+            _reader.SetStory(_story, Database.GetBody(_story.Section, _story.Ord),
                 i > 0 ? _stories[i - 1].Title : null,
                 i < _stories.Count - 1 ? _stories[i + 1].Title : null,
-                Settings.FavoritesEnabled && Database.IsFav(_story.Section, _story.Ord));
+                Settings.FavoritesEnabled && Database.IsFav(_story.Section, _story.Ord), startPos);
             return;
         }
 
@@ -379,29 +431,107 @@ public class MainForm : Form
         {
             bool track = Settings.IsTracked(_section);
             var read = track && Settings.ShowReadBadge ? Database.ReadSet(_section) : new HashSet<int>();
-            int last = track ? Database.LastOrd(_section) : -1;
+            var pct = track ? Database.CompletionMap(_section) : new Dictionary<int, double>();
+            var minutes = Settings.ShowReadingTime ? Database.ReadingMinutes(_section) : new Dictionary<int, int>();
             bool favOn = Settings.FavoritesEnabled;
             var favs = favOn ? Database.FavSet(_section) : new HashSet<int>();
             var list = _stories.Where(s => !(favOn && _favOnly) || favs.Contains(s.Ord))
                 .Select(s => new IndexItem(s.Ord, s.Grp, s.Title, IndexCaption(s), s.Subtitle,
-                    read.Contains(s.Ord), s.Ord == last, favs.Contains(s.Ord))).ToList();
+                    read.Contains(s.Ord), s.Ord == last, favs.Contains(s.Ord),
+                    minutes.GetValueOrDefault(s.Ord), read.Contains(s.Ord) ? 1 : pct.GetValueOrDefault(s.Ord))).ToList();
             _grid.EmptyText = _favOnly && favOn ? "لم تضف أي قصة إلى المفضلة بعد" : "";
             _grid.SetItems(list, favOn && _favOnly ? -1 : last);
             return;
         }
 
+        var favItems = Settings.FavoritesEnabled ? Database.FavSet("item") : new HashSet<int>();
         if (searching)
         {
             var results = Database.Search(_search.Text);
-            _view.SetItems(results.Select(r => r with { Title = SectionName(r.Category) + " ‹ " + r.Title }));
+            _view.EmptyText = "لا توجد نتائج. البحث يتجاهل التشكيل والهمزات، جرّب كلمة أقصر.";
+            _view.SetItems(results.Select(r => r with { Title = SectionName(r.Category) + " ‹ " + r.Title }), favItems);
             return;
         }
 
-        if (showSub) BuildSubTabs();
+        if (_section == Favorites)
+        {
+            _view.EmptyText = "لا شيء في المفضلة بعد.\nاضغط بزر الفأرة الأيمن على أي ذكر أو دعاء ← «إضافة إلى المفضلة»،\nوللقصص زر ☆ في صفحة القراءة.";
+            var stories = Settings.StorySections.SelectMany(sec => Database.FavSet(sec).Select(o => (sec, o)))
+                .Select(x => Database.GetStories(x.sec).FirstOrDefault(s => s.Ord == x.o)).Where(s => s != null)
+                .Select(s => new Item(-s.Ord, s.Section, SectionName(s.Section) + " ‹ " + s.Title, s.Subtitle, "افتحها من قسمها ← ☆ المفضلة فقط"));
+            _view.SetItems(Database.FavItems().Concat(stories), favItems);
+            return;
+        }
 
-        _view.SetItems(_section != Database.Adhkar ? Database.GetItems(_section)
-            : _tab == "dua" ? Database.GetDuas(_duaCat)
-            : Database.GetItems(Database.Adhkar, _tab));
+        _view.EmptyText = "لا توجد نتائج";
+        _view.SetItems(_tab == "dua" ? Database.GetDuas(_duaCat) : Database.GetItems(Database.Adhkar, _tab), favItems);
+    }
+
+    // ───────────── الصفحة الرئيسية ─────────────
+
+    List<HomeView.Section> BuildHome()
+    {
+        var list = new List<HomeView.Section>();
+        var today = DateTime.Today;
+        string greg = $"{ArabicText.Num(today.Day)} / {ArabicText.Num(today.Month)} / {ArabicText.Num(today.Year)}";
+
+        if (Settings.PrayerEnabled)
+        {
+            try
+            {
+                var t = PrayerTimes.ForSettings(today);
+                var (name, at) = PrayerTimes.Next(DateTime.Now);
+                var left = at - DateTime.Now;
+                string leftText = left.TotalMinutes < 60 ? $"{ArabicText.Num((int)Math.Ceiling(left.TotalMinutes))} دقيقة"
+                                                         : $"{ArabicText.Num((int)left.TotalHours)} ساعة و{ArabicText.Num(left.Minutes)} دقيقة";
+                string times = string.Join("   ·   ", PrayerTimes.Names.Select((n, i) => $"{n} {t[i]:HH:mm}"));
+                list.Add(new("اليوم", Hijri.Today, $"{greg}م\nالصلاة القادمة: {name} بعد {leftText}\n{times}", null, Big: true));
+            }
+            catch (Exception ex) { Log.Error("Home prayer", ex); }
+        }
+        if (list.Count == 0)
+            list.Add(new("اليوم", Hijri.Today, greg + "م", new HomeView.Link("تفعيل مواقيت الصلاة…", () => _openSettings?.Invoke()), Big: true));
+
+        // ذكر اليوم: ثابت طوال اليوم (يتغير بتغير التاريخ)
+        var adhkar = Database.GetItems(Database.Adhkar).Where(i => i.Body.Length < 420).ToList();
+        if (adhkar.Count > 0)
+        {
+            var d = adhkar[today.DayOfYear % adhkar.Count];
+            list.Add(new("ذكر اليوم", ArabicText.Display(d.Body), ArabicText.Display(d.Source), null));
+        }
+
+        // أكمل القراءة
+        var last = (Database.GetSetting("last_story") ?? "").Split(':');
+        if (last.Length == 2 && int.TryParse(last[1], out int lastOrd) && IsStorySection(last[0]))
+        {
+            var s = Database.GetStories(last[0]).FirstOrDefault(x => x.Ord == lastOrd);
+            if (s != null)
+            {
+                int pct = (int)Math.Round(Database.GetReading(s.Section, s.Ord).MaxPct * 100);
+                list.Add(new("أكمل من حيث توقفت", $"{SectionName(s.Section)} ‹ {s.Title}", pct > 0 ? $"قرأت {ArabicText.Num(pct)}٪ منها" : null,
+                    new HomeView.Link("متابعة القراءة ←", () => { ShowSection(s.Section); OpenStory(s.Ord, resume: true); })));
+            }
+        }
+
+        // قصة اليوم: تتناوب بين الأنبياء والسيرة
+        string sec = today.DayOfYear % 2 == 0 ? Database.Prophets : Database.Seerah;
+        var all = Database.GetStories(sec);
+        if (all.Count > 0)
+        {
+            var s = all[today.DayOfYear / 2 % all.Count];
+            int min = Database.ReadingMinutes(sec).GetValueOrDefault(s.Ord);
+            list.Add(new("قصة اليوم", $"{SectionName(sec)} ‹ {s.Title}",
+                (string.IsNullOrEmpty(s.Subtitle) ? "" : s.Subtitle) + (min > 0 && Settings.ShowReadingTime ? $"  ·  ⏱ نحو {ArabicText.Num(min)} دقيقة" : ""),
+                new HomeView.Link("اقرأ القصة ←", () => { ShowSection(sec); OpenStory(s.Ord, resume: true); })));
+        }
+
+        int goal = int.TryParse(Database.GetSetting("tasbih_goal"), out var g) && g > 0 ? g : 100;
+        int todayCount = Database.TasbihHistory(1)[0];
+        int streak = Database.TasbihStreak(goal);
+        list.Add(new("السبحة", $"اليوم {ArabicText.Num(todayCount)} من {ArabicText.Num(goal)}" + (todayCount >= goal ? " ✓" : ""),
+            streak > 0 ? $"سلسلة متصلة: {ArabicText.Num(streak)} يوم" : "اجعل لك ورداً يومياً ولو قليلاً، «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ» (متفق عليه)",
+            new HomeView.Link("افتح السبحة ←", () => ShowSection(Tasbih))));
+        return list;
     }
 
     void ToggleCurrentFav()
@@ -415,24 +545,24 @@ public class MainForm : Form
     /// <summary>قائمة النقر اليمين على بطاقة في الفهرس: مقروء / مفضلة</summary>
     void ShowItemMenu(IndexItem it, Point screenPt)
     {
-        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f) };
+        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
         if (Settings.IsTracked(_section))
         {
             bool isRead = Database.ReadSet(_section).Contains(it.Ord);
-            menu.Items.Add(isRead ? "إلغاء علامة «مقروء»" : "تعليم كمقروء", null, (_, _) =>
+            menu.Items.Add(new ToolStripMenuItem(isRead ? "إلغاء علامة «مقروء»" : "تعليم كمقروء", null, (_, _) =>
             {
                 if (isRead) Database.Unmark(_section, it.Ord); else Database.MarkRead(_section, it.Ord);
-                LoadItems();
-            });
+                LoadItems(keepScroll: true);
+            }) { ForeColor = Theme.Text });
         }
         if (Settings.FavoritesEnabled)
         {
             bool fav = Database.IsFav(_section, it.Ord);
-            menu.Items.Add(fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", null, (_, _) =>
+            menu.Items.Add(new ToolStripMenuItem(fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة ★", null, (_, _) =>
             {
                 Database.SetFav(_section, it.Ord, !fav);
-                LoadItems();
-            });
+                LoadItems(keepScroll: true);
+            }) { ForeColor = Theme.Text });
         }
         if (menu.Items.Count == 0) { menu.Dispose(); return; }
         menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
@@ -443,42 +573,36 @@ public class MainForm : Form
     {
         if (_subButtons.Count == 0)
         {
-            var all = MakeChip("الكل", null, (s, _) => { _duaCat = null; LoadItems(); RefreshStyles(); });
+            var all = MakeChip("الكل", null, () => { _duaCat = null; LoadItems(); RefreshStyles(); });
             _subTabs.Controls.Add(all);
             _subButtons.Add(all);
             foreach (var cat in Database.DuaCategories())
             {
-                var b = MakeChip(cat, cat, (s, _) => { _duaCat = (string)((Button)s).Tag; LoadItems(); RefreshStyles(); });
-                b.Font = Theme.Font(10f, FontStyle.Bold);
+                var b = MakeChip(cat, cat, () => { _duaCat = cat; LoadItems(); RefreshStyles(); });
                 _subTabs.Controls.Add(b);
                 _subButtons.Add(b);
             }
         }
+        // الارتفاع حسب عدد الصفوف الفعلي (لا رقم ثابت)
+        int w = Math.Max(200, _header.Width - 32), x = 0, rows = 1, h = _subButtons[0].Height + 6;
+        foreach (var b in _subButtons) { int bw = b.Width + 8; if (x + bw > w) { rows++; x = 0; } x += bw; }
+        _subTabs.Height = rows * h + 8;
         RefreshStyles();
     }
 
-    static string SectionName(string cat) => Sections.FirstOrDefault(x => x.Key == cat).Text ?? "";
+    static string SectionName(string cat) => Sections.FirstOrDefault(x => x.Key == cat).Text ?? "الأذكار والأدعية";
 
     void RefreshStyles()
     {
-        foreach (var b in _nav)
-        {
-            bool on = (string)b.Tag == _section;
-            b.BackColor = on ? Theme.Card : Theme.Sidebar;
-            b.ForeColor = on ? Theme.Gold : Theme.Text;
-        }
-        foreach (var b in _tabButtons)
-        {
-            bool on = (string)b.Tag == _tab;
-            b.BackColor = on ? Theme.Gold : Theme.Card;
-            b.ForeColor = on ? Theme.OnGold : Theme.Text;
-        }
-        foreach (var b in _subButtons)
-        {
-            bool on = (string)b.Tag == _duaCat;
-            b.BackColor = on ? Theme.GreenChip : Theme.Card;
-            b.ForeColor = on ? Theme.Navy : Theme.Text;
-        }
+        foreach (var b in _nav) b.Selected = (string)b.Tag == _section;
+        foreach (var b in _tabButtons) b.Selected = (string)b.Tag == _tab;
+        foreach (var b in _subButtons) b.Selected = (string)b.Tag == _duaCat;
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (_story != null) _reader.FlushPosition();
+        base.OnFormClosing(e);
     }
 
     protected override void Dispose(bool disposing)

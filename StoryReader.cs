@@ -1,62 +1,83 @@
-using System.Drawing.Drawing2D;
 using System.Text.RegularExpressions;
 
 namespace Thaghr;
 
 /// <summary>
-/// وضع قراءة القصة: عمود نصي بعرض أقصى ٨٠٠ بكسل في المنتصف، عناوين فرعية، فقرات بتباعد مريح،
-/// وصناديق اقتباس مميزة للآيات (﴿ ﴾) والأحاديث (« »)، وشريط تنقل (السابق / الفهرس / التالي) في آخر القصة.
-/// صيغة النص: سطر يبدأ بـ "## " عنوان فرعي، وسطر فارغ يفصل الفقرات؛ والآيات والأحاديث تُستخرج تلقائياً من النص.
+/// صفحة القراءة الطويلة (قصص الأنبياء، السيرة، البطولات). صيغة النص:
+///   "## عنوان"   فصل (يظهر في فهرس الفصول مع وقت قراءته)
+///   "### عنوان"  عنوان فرعي داخل الفصل
+///   "المصادر: …" أو "مصادر الفصل: …"  صندوق مصادر صغير
+///   سطر فارغ يفصل الفقرات، والآيات ﴿…﴾ والأحاديث «…» تُستخرج تلقائياً في صناديق اقتباس.
+/// السطور تُلفّ يدوياً حتى يمكن التحكم في تباعد الأسطر، ويُرسم الظاهر فقط (لا مشكلة مع آلاف الكلمات).
 /// </summary>
 public class StoryReader : ScrollCanvas
 {
-    enum Kind { Heading, Para, Verse, Hadith }
-    class Block { public Kind Kind; public string Text; public int Y, H; }
+    enum Kind { Chapter, Sub, Para, Verse, Hadith, Sources }
+    class Block { public Kind Kind; public string Raw, Text; public int Y, H; public List<string> Lines = new(); public int LineH; public int Minutes; }
 
     readonly List<Block> _blocks = new();
     StoryRow _story;
+    string _body = "";
     string _prevTitle, _nextTitle;
-    int _titleH, _subH, _srcY, _srcH, _navY;
+    int _titleH, _subH, _srcY, _srcH, _navY, _totalMinutes;
     Rectangle _prevBtn, _indexBtn, _nextBtn;
     bool _endFired;
     int _hoverBtn = -1;
 
-    const int MaxW = 800, Pad = 28, Para = 16, NavH = 70;
-
-    Font _titleFont, _subFont, _headFont, _bodyFont, _quoteFont, _srcFont, _navFont, _navSmall, _toolFont;
-    double _scale = 1.0;
+    const int Pad = 28, NavH = 70;
     const int Strip = 46;   // شريط الأدوات الثابت أعلى القراءة
+
+    Font _titleFont, _subFont, _headFont, _subHeadFont, _bodyFont, _quoteFont, _verseFont, _srcFont, _navFont, _navSmall, _toolFont;
+    double _scale = 1.0;
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool ShowFav { get; set; } = true;
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool ShowFontButtons { get; set; } = true;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool FocusMode { get; set; }
     bool _isFav;
-    Rectangle _favBtn, _plusBtn, _minusBtn;
-    int _hoverTool = -1;
 
-    public StoryReader() { BuildFonts(); }
+    enum Tool { Fav, Plus, Minus, Chapters, Diacritics, Focus }
+    readonly Dictionary<Tool, Rectangle> _tools = new();
+    Tool? _hoverTool;
+
+    public event Action Prev, Next, Index, ReachedEnd, FavToggled, FocusToggled, DiacriticsToggled;
+    public event Action<double> ScaleChanged;
+    /// <summary>موضع التمرير (٠–١) بعد توقف التمرير، للحفظ</summary>
+    public event Action<double> PositionChanged;
+
+    readonly System.Windows.Forms.Timer _saveTimer = new() { Interval = 1500 };
+
+    public StoryReader()
+    {
+        BuildFonts();
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); if (_story != null) PositionChanged?.Invoke(Position); };
+    }
+
+    public double Position => ContentHeight <= Height ? 1 : Math.Clamp((ScrollY + Height) / (double)ContentHeight, 0, 1);
 
     void BuildFonts()
     {
         DisposeFonts();
         float k = (float)_scale;
-        _titleFont = Theme.Font(24f * k, FontStyle.Bold);
-        _subFont = Theme.Font(12f * k);
-        _headFont = Theme.Font(16.5f * k, FontStyle.Bold);
-        _bodyFont = Theme.Font(14.5f * k);
-        _quoteFont = Theme.Font(15f * k);
-        _srcFont = Theme.Font(10f * k);
+        _titleFont = Theme.ReadingFont(20f * k, FontStyle.Bold);
+        _subFont = Theme.Font(10.5f * k);
+        _headFont = Theme.ReadingFont(15f * k, FontStyle.Bold);
+        _subHeadFont = Theme.ReadingFont(13.5f * k, FontStyle.Bold);
+        _bodyFont = Theme.ReadingFont(13.5f * k);
+        _quoteFont = Theme.ReadingFont(13.5f * k);
+        _verseFont = Theme.QuranFont(14f * k);
+        _srcFont = Theme.Font(9.5f * k);
         _navFont = Theme.Font(11f, FontStyle.Bold);
         _navSmall = Theme.Font(9f);
-        _toolFont = Theme.Font(10.5f, FontStyle.Bold);
+        _toolFont = Theme.Font(10f, FontStyle.Bold);
     }
 
     void DisposeFonts()
     {
-        foreach (var f in new[] { _titleFont, _subFont, _headFont, _bodyFont, _quoteFont, _srcFont, _navFont, _navSmall, _toolFont })
+        foreach (var f in new[] { _titleFont, _subFont, _headFont, _subHeadFont, _bodyFont, _quoteFont, _verseFont, _srcFont, _navFont, _navSmall, _toolFont })
             f?.Dispose();
     }
 
-    /// <summary>تطبيق مقياس الخط (٠٫٨–١٫٨) وإعادة التخطيط مع الحفاظ على بداية القصة</summary>
+    /// <summary>تطبيق مقياس الخط (٠٫٨–١٫٨)</summary>
     public void ApplyScale(double scale)
     {
         scale = Math.Clamp(scale, 0.8, 1.8);
@@ -67,51 +88,84 @@ public class StoryReader : ScrollCanvas
         Invalidate();
     }
 
-    public double FontScale => _scale;
+    /// <summary>بعد تغيير الخط أو التشكيل أو التباعد من الإعدادات: إعادة التخطيط مع الحفاظ على الموضع</summary>
+    public void Restyle()
+    {
+        double pos = ContentHeight > 0 ? ScrollY / (double)ContentHeight : 0;
+        BuildFonts();
+        foreach (var b in _blocks) b.Text = ArabicText.Display(b.Raw);
+        Relayout();
+        ScrollTo((int)(pos * ContentHeight));
+        Invalidate();
+    }
 
-    public event Action Prev, Next, Index, ReachedEnd, FavToggled;
-    public event Action<double> ScaleChanged;
+    public double FontScale => _scale;
 
     const TextFormatFlags Flags = TextFormatFlags.Right | TextFormatFlags.RightToLeft |
                                   TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+    const TextFormatFlags LineFlags = TextFormatFlags.Right | TextFormatFlags.RightToLeft | TextFormatFlags.SingleLine |
+                                      TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping;
     const TextFormatFlags CenterFlags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                                         TextFormatFlags.RightToLeft | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
                                         TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
 
     static readonly Regex QuoteRx = new(@"(﴿[^﴾]{12,}﴾(?:\s*\([^)]{2,40}\))?|«[^»]{20,}»)", RegexOptions.Compiled);
 
-    public void SetStory(StoryRow story, string prevTitle, string nextTitle, bool isFav = false)
+    /// <summary>body يُمرَّر منفصلاً (يُقرأ من القاعدة عند الفتح فقط). startPos = نسبة موضع البدء (٠ = البداية)</summary>
+    public void SetStory(StoryRow story, string body, string prevTitle, string nextTitle, bool isFav, double startPos)
     {
+        _saveTimer.Stop();
         _isFav = isFav;
         _story = story;
+        _body = body ?? "";
         _prevTitle = prevTitle;
         _nextTitle = nextTitle;
         _endFired = false;
         _blocks.Clear();
-        Parse(story.Body);
+        Parse(_body);
+        _totalMinutes = ArabicText.ReadingMinutes(_body);
         ResetScroll();
         Relayout();
+        if (startPos > 0.02) ScrollTo((int)(startPos * ContentHeight) - Height);
         Invalidate();
         CheckEnd();
     }
 
+    public void Clear() { _story = null; _body = ""; _blocks.Clear(); ContentHeight = 0; }
+
     void Parse(string body)
     {
         var para = new List<string>();
+        Block chapter = null;
+        var chapterText = new System.Text.StringBuilder();
         void FlushPara()
         {
             if (para.Count == 0) return;
             AddParagraph(string.Join(" ", para));
             para.Clear();
         }
-        foreach (var raw in body.Split('\n'))
+        void CloseChapter() { if (chapter != null) chapter.Minutes = ArabicText.ReadingMinutes(chapterText.ToString()); chapterText.Clear(); }
+        void Add(Kind k, string raw) => _blocks.Add(new Block { Kind = k, Raw = raw, Text = ArabicText.Display(raw) });
+
+        foreach (var rawLine in body.Split('\n'))
         {
-            string line = raw.Trim();
-            if (line.StartsWith("## ")) { FlushPara(); _blocks.Add(new Block { Kind = Kind.Heading, Text = line[3..].Trim() }); }
+            string line = rawLine.Trim();
+            if (line.StartsWith("### ")) { FlushPara(); Add(Kind.Sub, line[4..].Trim()); continue; }
+            if (line.StartsWith("## "))
+            {
+                FlushPara();
+                CloseChapter();
+                Add(Kind.Chapter, line[3..].Trim());
+                chapter = _blocks[^1];
+                continue;
+            }
+            chapterText.Append(line).Append(' ');
+            if (line.StartsWith("المصادر:") || line.StartsWith("مصادر الفصل:")) { FlushPara(); Add(Kind.Sources, line); }
             else if (line.Length == 0) FlushPara();
             else para.Add(line);
         }
         FlushPara();
+        CloseChapter();
     }
 
     void AddParagraph(string text)
@@ -120,35 +174,65 @@ public class StoryReader : ScrollCanvas
         {
             string t = piece.Trim().TrimStart('،', ',', '.', '؛', ' ');
             if (t.Length == 0 || t.All(ch => char.IsPunctuation(ch) || char.IsWhiteSpace(ch))) continue;
-            if (t.StartsWith("﴿")) _blocks.Add(new Block { Kind = Kind.Verse, Text = t });
-            else if (t.StartsWith("«") && t.EndsWith("»")) _blocks.Add(new Block { Kind = Kind.Hadith, Text = t });
-            else _blocks.Add(new Block { Kind = Kind.Para, Text = t });
+            var kind = t.StartsWith("﴿") ? Kind.Verse : t.StartsWith("«") && t.EndsWith("»") ? Kind.Hadith : Kind.Para;
+            _blocks.Add(new Block { Kind = kind, Raw = t, Text = ArabicText.Display(t) });
         }
     }
 
-    int ColW => Math.Min(MaxW, Viewport.Width - 2 * Pad);
+    /// <summary>عرض العمود: نحو ٧٠ حرفاً عربياً في السطر (يتبع حجم الخط)</summary>
+    int ColW => Math.Max(260, Math.Min((int)(_bodyFont.SizeInPoints * 96 / 72 * 34), Viewport.Width - 2 * Pad));
     int ColX => Viewport.X + (Viewport.Width - ColW) / 2;
+
+    Font FontOf(Kind k) => k switch
+    {
+        Kind.Chapter => _headFont, Kind.Sub => _subHeadFont, Kind.Verse => _verseFont,
+        Kind.Hadith => _quoteFont, Kind.Sources => _srcFont, _ => _bodyFont,
+    };
+
+    /// <summary>لفّ النص كلمةً كلمة بعرض ثابت (يحافظ على تشكيل الحروف داخل كل سطر)</summary>
+    static List<string> Wrap(string text, Font f, int width)
+    {
+        var lines = new List<string>();
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var line = new System.Text.StringBuilder();
+        foreach (var w in words)
+        {
+            string candidate = line.Length == 0 ? w : line + " " + w;
+            if (line.Length > 0 && TextRenderer.MeasureText(candidate, f, Size.Empty, LineFlags).Width > width)
+            {
+                lines.Add(line.ToString());
+                line.Clear().Append(w);
+            }
+            else { line.Clear().Append(candidate); }
+        }
+        if (line.Length > 0) lines.Add(line.ToString());
+        return lines;
+    }
 
     protected override void Relayout()
     {
         if (_story == null) return;
         int w = ColW;
-        int y = 32 + Strip;
+        int y = 28 + Strip;
         _titleH = TextRenderer.MeasureText(_story.Title, _titleFont, new Size(w, 2000), Flags).Height;
-        y += _titleH + 6;
+        y += _titleH + 4;
         string sub = SubLine();
         _subH = sub.Length == 0 ? 0 : TextRenderer.MeasureText(sub, _subFont, new Size(w, 2000), Flags).Height;
         y += _subH + (_subH > 0 ? 8 : 0) + 22;
 
         foreach (var b in _blocks)
         {
-            int tw = b.Kind is Kind.Verse or Kind.Hadith ? w - 56 : w;
-            var f = b.Kind switch { Kind.Heading => _headFont, Kind.Para => _bodyFont, _ => _quoteFont };
-            int h = TextRenderer.MeasureText(b.Text, f, new Size(tw, 20000), Flags).Height;
-            if (b.Kind == Kind.Heading) y += 12;
+            var f = FontOf(b.Kind);
+            bool boxed = b.Kind is Kind.Verse or Kind.Hadith or Kind.Sources;
+            int tw = boxed ? w - 56 : w;
+            b.LineH = (int)Math.Round(f.Height * (b.Kind is Kind.Chapter or Kind.Sub ? 1.0 : Settings.LineSpacing));
+            b.Lines = Wrap(b.Text, f, tw);
+            int h = b.Lines.Count * b.LineH;
+            if (b.Kind == Kind.Chapter) y += 18;
+            if (b.Kind == Kind.Sub) y += 6;
             b.Y = y;
-            b.H = b.Kind is Kind.Verse or Kind.Hadith ? h + 32 : h;
-            y += b.H + (b.Kind == Kind.Heading ? 10 : Para);
+            b.H = boxed ? h + 28 : h;
+            y += b.H + (b.Kind == Kind.Chapter ? 12 : b.Kind == Kind.Sub ? 6 : (int)(_bodyFont.Height * 0.6));
         }
 
         y += 10;
@@ -169,14 +253,14 @@ public class StoryReader : ScrollCanvas
 
     void LayoutTools()
     {
-        int right = ColX + ColW, y = 6, h = Strip - 12, gap = 8;
-        _favBtn = _plusBtn = _minusBtn = Rectangle.Empty;
-        if (ShowFav) { _favBtn = new Rectangle(right - 130, y, 130, h); right -= 130 + gap; }
-        if (ShowFontButtons)
-        {
-            _plusBtn = new Rectangle(right - 46, y, 46, h); right -= 46 + gap;
-            _minusBtn = new Rectangle(right - 46, y, 46, h);
-        }
+        _tools.Clear();
+        int right = Viewport.Right - 12, y = 6, h = Strip - 12, gap = 6;
+        void Add(Tool t, int width) { _tools[t] = new Rectangle(right - width, y, width, h); right -= width + gap; }
+        if (_blocks.Any(b => b.Kind == Kind.Chapter)) Add(Tool.Chapters, 118);
+        if (ShowFav) Add(Tool.Fav, 120);
+        Add(Tool.Diacritics, 92);
+        Add(Tool.Focus, FocusMode ? 128 : 112);
+        if (ShowFontButtons) { Add(Tool.Plus, 44); Add(Tool.Minus, 44); }
     }
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); LayoutTools(); }
@@ -189,39 +273,68 @@ public class StoryReader : ScrollCanvas
         Invalidate();
     }
 
-    int ToolAt(Point p)
+    Tool? ToolAt(Point p)
     {
-        if (p.Y > Strip) return -1;
-        if (_favBtn.Contains(p)) return 0;
-        if (_plusBtn.Contains(p)) return 1;
-        if (_minusBtn.Contains(p)) return 2;
-        return -1;
+        if (p.Y > Strip) return null;
+        foreach (var (t, r) in _tools) if (r.Contains(p)) return t;
+        return null;
     }
+
+    string ToolText(Tool t) => t switch
+    {
+        Tool.Fav => _isFav ? "★ في المفضلة" : "☆ المفضلة",
+        Tool.Plus => "أ +",
+        Tool.Minus => "أ −",
+        Tool.Chapters => "☰ الفصول",
+        Tool.Diacritics => Settings.ShowDiacritics ? "التشكيل ✓" : "التشكيل",
+        Tool.Focus => FocusMode ? "✕ إنهاء التركيز" : "⛶ وضع التركيز",
+        _ => "",
+    };
 
     void DrawTools(Graphics g)
     {
         // شريط ثابت يغطي ما يمر تحته من النص
         using (var br = new SolidBrush(Theme.Bg)) g.FillRectangle(br, 0, 0, Width, Strip);
-        using (var pen = new Pen(Color.FromArgb(40, Theme.Gold))) g.DrawLine(pen, 0, Strip - 1, Width, Strip - 1);
-        void Btn(Rectangle r, string text, bool hot, bool gold)
+        using (var pen = new Pen(Theme.Border)) g.DrawLine(pen, 0, Strip - 1, Width, Strip - 1);
+        foreach (var (t, r) in _tools)
         {
-            if (r.IsEmpty) return;
-            using var path = Theme.RoundRect(r, 10);
-            using (var br = new SolidBrush(gold ? Theme.Gold : hot ? Theme.CardHover : Theme.Card)) g.FillPath(br, path);
-            TextRenderer.DrawText(g, text, _toolFont, r, gold ? Theme.OnGold : Theme.Text, CenterFlags);
+            bool on = t == Tool.Fav && _isFav || t == Tool.Focus && FocusMode;
+            using var path = Theme.RoundRect(r, Ui.Radius);
+            using (var br = new SolidBrush(on ? Theme.Gold : _hoverTool == t ? Theme.CardHover : Theme.Card)) g.FillPath(br, path);
+            TextRenderer.DrawText(g, ToolText(t), _toolFont, r, on ? Theme.OnGold : Theme.Text, CenterFlags);
         }
-        Btn(_favBtn, _isFav ? "★ في المفضلة" : "☆ أضف للمفضلة", _hoverTool == 0, _isFav);
-        Btn(_plusBtn, "أ +", _hoverTool == 1, false);
-        Btn(_minusBtn, "أ −", _hoverTool == 2, false);
-        if (!_minusBtn.IsEmpty)
-            TextRenderer.DrawText(g, ((int)Math.Round(_scale * 100)) + "%", _navSmall,
-                new Rectangle(_minusBtn.X - 52, _minusBtn.Y, 48, _minusBtn.Height), Theme.SubText, CenterFlags);
+        if (_tools.TryGetValue(Tool.Minus, out var m))
+            TextRenderer.DrawText(g, ArabicText.Num((int)Math.Round(_scale * 100)) + "٪", _navSmall,
+                new Rectangle(m.X - 50, m.Y, 46, m.Height), Theme.SubText, CenterFlags);
+        // شريط التقدم في القراءة أسفل شريط الأدوات
+        if (ContentHeight > Height)
+        {
+            int pw = (int)(Width * Position);
+            using var br = new SolidBrush(Theme.Accent);
+            g.FillRectangle(br, Width - pw, Strip - 3, pw, 3);
+        }
     }
 
-    string SubLine() => string.IsNullOrWhiteSpace(_story?.Subtitle) ? "" : _story.Subtitle;
+    string SubLine()
+    {
+        string sub = string.IsNullOrWhiteSpace(_story?.Subtitle) ? "" : _story.Subtitle;
+        if (Settings.ShowReadingTime && _totalMinutes > 0)
+        {
+            int chapters = _blocks.Count(b => b.Kind == Kind.Chapter);
+            sub += (sub.Length > 0 ? "  ·  " : "") + $"⏱ نحو {ArabicText.Num(_totalMinutes)} {(_totalMinutes <= 10 ? "دقائق" : "دقيقة")} قراءة" +
+                   (chapters > 1 ? $"  ·  {ArabicText.Num(chapters)} فصول" : "");
+        }
+        return sub;
+    }
+
     string SrcLine() => string.IsNullOrWhiteSpace(_story?.Source) ? "" : "المراجع والتوثيق: " + _story.Source.Trim().Trim('[', ']').Replace("المصدر: ", "");
 
-    protected override void OnScrolled() { CheckEnd(); }
+    protected override void OnScrolled()
+    {
+        CheckEnd();
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
 
     void CheckEnd()
     {
@@ -231,6 +344,13 @@ public class StoryReader : ScrollCanvas
             _endFired = true;
             ReachedEnd?.Invoke();
         }
+    }
+
+    /// <summary>يُستدعى عند مغادرة القصة: يحفظ الموضع فوراً</summary>
+    public void FlushPosition()
+    {
+        _saveTimer.Stop();
+        if (_story != null) PositionChanged?.Invoke(Position);
     }
 
     Rectangle[] Btns => new[] { _prevBtn, _indexBtn, _nextBtn };
@@ -256,11 +376,12 @@ public class StoryReader : ScrollCanvas
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        int t = ToolAt(e.Location);
+        var t = ToolAt(e.Location);
         if (t != _hoverTool) { _hoverTool = t; Invalidate(); }
-        if (t >= 0) { Cursor = Cursors.Hand; return; }
+        if (t != null) { Cursor = Cursors.Hand; return; }
         int h = BtnAt(e.Location);
-        if (h != _hoverBtn) { _hoverBtn = h; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+        if (h != _hoverBtn) { _hoverBtn = h; Invalidate(); }
+        Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
     }
 
     protected override void OnMouseClick(MouseEventArgs e)
@@ -269,9 +390,12 @@ public class StoryReader : ScrollCanvas
         if (e.Button != MouseButtons.Left) return;
         switch (ToolAt(e.Location))
         {
-            case 0: _isFav = !_isFav; FavToggled?.Invoke(); Invalidate(); return;
-            case 1: ChangeScale(+0.1); return;
-            case 2: ChangeScale(-0.1); return;
+            case Tool.Fav: _isFav = !_isFav; FavToggled?.Invoke(); Invalidate(); return;
+            case Tool.Plus: ChangeScale(+0.1); return;
+            case Tool.Minus: ChangeScale(-0.1); return;
+            case Tool.Chapters: ShowChapters(); return;
+            case Tool.Diacritics: DiacriticsToggled?.Invoke(); return;
+            case Tool.Focus: FocusToggled?.Invoke(); return;
         }
         if (e.Y <= Strip) return;
         switch (BtnAt(e.Location))
@@ -282,21 +406,49 @@ public class StoryReader : ScrollCanvas
         }
     }
 
+    /// <summary>فهرس الفصول: قائمة بالعناوين ووقت قراءة كل فصل، والنقر ينقل إليه</summary>
+    public void ShowChapters()
+    {
+        var chapters = _blocks.Where(b => b.Kind == Kind.Chapter).ToList();
+        if (chapters.Count == 0) return;
+        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
+        int current = chapters.FindLastIndex(b => b.Y <= ScrollY + Strip + 40);
+        for (int i = 0; i < chapters.Count; i++)
+        {
+            var b = chapters[i];
+            string time = Settings.ShowReadingTime && b.Minutes > 0 ? $"   ({ArabicText.Num(b.Minutes)} د)" : "";
+            var item = new ToolStripMenuItem($"{ArabicText.Num(i + 1)}. {b.Text}{time}") { ForeColor = Theme.Text, Checked = i == current };
+            item.Click += (_, _) => ScrollTo(b.Y - Strip - 12);
+            menu.Items.Add(item);
+        }
+        menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
+        var r = _tools[Tool.Chapters];
+        menu.Show(this, new Point(r.Right, r.Bottom + 2), ToolStripDropDownDirection.BelowLeft);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.KeyCode == Keys.Space) ScrollTo(ScrollY + (e.Shift ? -1 : 1) * (Height - Strip) * 9 / 10);
+    }
+
+    protected override bool IsInputKey(Keys keyData) => keyData is Keys.Space or (Keys.Space | Keys.Shift) || base.IsInputKey(keyData);
+
     protected override void DrawContent(Graphics g)
     {
         if (_story == null) return;
         int w = ColW, x = ColX, sy = ScrollY;
 
-        int y = 32 + Strip - sy;
+        int y = 28 + Strip - sy;
         TextRenderer.DrawText(g, _story.Title, _titleFont, new Rectangle(x, y, w, _titleH), Theme.Gold, Flags);
-        y += _titleH + 6;
+        y += _titleH + 4;
         string sub = SubLine();
         if (sub.Length > 0)
         {
             TextRenderer.DrawText(g, sub, _subFont, new Rectangle(x, y, w, _subH), Theme.SubText, Flags);
             y += _subH + 8;
         }
-        using (var pen = new Pen(Color.FromArgb(120, Theme.Gold), 1.5f))
+        using (var pen = new Pen(Theme.Gold, 1.5f))
             g.DrawLine(pen, x + w - 90, y + 8, x + w, y + 8);
 
         foreach (var b in _blocks)
@@ -305,15 +457,13 @@ public class StoryReader : ScrollCanvas
             if (by + b.H < 0 || by > Height) continue;
             switch (b.Kind)
             {
-                case Kind.Heading:
-                    TextRenderer.DrawText(g, b.Text, _headFont, new Rectangle(x, by, w, b.H), Theme.Gold, Flags);
+                case Kind.Chapter:
+                    DrawLines(g, b, x, by, w, Theme.Gold);
+                    using (var pen = new Pen(Theme.Border)) g.DrawLine(pen, x, by + b.H + 4, x + w, by + b.H + 4);
                     break;
-                case Kind.Para:
-                    TextRenderer.DrawText(g, b.Text, _bodyFont, new Rectangle(x, by, w, b.H), Theme.Text, Flags);
-                    break;
-                default:
-                    DrawQuote(g, b, new Rectangle(x, by, w, b.H));
-                    break;
+                case Kind.Sub: DrawLines(g, b, x, by, w, Theme.Gold); break;
+                case Kind.Para: DrawLines(g, b, x, by, w, Theme.Text); break;
+                default: DrawQuote(g, b, new Rectangle(x, by, w, b.H)); break;
             }
         }
 
@@ -325,8 +475,8 @@ public class StoryReader : ScrollCanvas
             TextRenderer.DrawText(g, SrcLine(), _srcFont, new Rectangle(r.X + 18, r.Y + 15, r.Width - 36, r.Height - 30), Theme.SubText, Flags);
         }
 
-        string[] labels = { "السابق", "فهرس القصص", "التالي" };
-        string[] subs = { _prevTitle, _story.Section == Database.Prophets ? "العودة للفهرس" : "العودة للفهرس", _nextTitle };
+        string[] labels = { "السابق", "الفهرس", "التالي" };
+        string[] subs = { _prevTitle, "", _nextTitle };
         var btns = Btns;
         for (int i = 0; i < 3; i++)
         {
@@ -335,38 +485,53 @@ public class StoryReader : ScrollCanvas
             bool on = BtnEnabled(i), hot = i == _hoverBtn;
             using (var path = Theme.RoundRect(r, 12))
             {
-                using var br = new SolidBrush(i == 1 ? (hot ? Theme.Gold : Color.FromArgb(200, Theme.Gold)) : hot ? Theme.CardHover : Theme.Card);
+                using var br = new SolidBrush(i == 1 ? Theme.Gold : hot ? Theme.CardHover : Theme.Card);
                 g.FillPath(br, path);
-                if (i != 1) { using var pen = new Pen(Color.FromArgb(on ? 120 : 40, Theme.Gold), 1.2f); g.DrawPath(pen, path); }
+                if (i != 1) { using var pen = new Pen(on ? Theme.Gold : Theme.Border, hot ? 2f : 1.2f); g.DrawPath(pen, path); }
             }
-            var fg = i == 1 ? Theme.OnGold : on ? Theme.Text : Color.FromArgb(90, Theme.SubText);
-            string arrow = i == 0 ? "→ " : i == 2 ? " ←" : "";
-            TextRenderer.DrawText(g, i == 0 ? arrow + labels[i] : i == 2 ? labels[i] + arrow : labels[i], _navFont,
+            var fg = i == 1 ? Theme.OnGold : on ? Theme.Text : Theme.SubText;
+            string text = i == 0 ? "→ " + labels[i] : i == 2 ? labels[i] + " ←" : labels[i];
+            TextRenderer.DrawText(g, text, _navFont,
                 i == 1 ? new Rectangle(r.X + 6, r.Y, r.Width - 12, r.Height) : new Rectangle(r.X + 6, r.Y + 8, r.Width - 12, 26), fg, CenterFlags);
-            string s2 = i == 1 ? "" : subs[i] ?? "";
+            string s2 = subs[i] ?? "";
             if (s2.Length > 0)
-                TextRenderer.DrawText(g, s2, _navSmall, new Rectangle(r.X + 8, r.Y + 36, r.Width - 16, 24), on ? Theme.SubText : Color.FromArgb(90, Theme.SubText), CenterFlags);
+                TextRenderer.DrawText(g, s2, _navSmall, new Rectangle(r.X + 8, r.Y + 36, r.Width - 16, 24), Theme.SubText, CenterFlags);
         }
         DrawTools(g);
     }
 
+    void DrawLines(Graphics g, Block b, int x, int y, int w, Color color)
+    {
+        var f = FontOf(b.Kind);
+        for (int i = 0; i < b.Lines.Count; i++)
+        {
+            int ly = y + i * b.LineH;
+            if (ly + b.LineH < 0 || ly > Height) continue;
+            // التباعد الإضافي يوزَّع فوق السطر وتحته بالتساوي
+            int off = (b.LineH - f.Height) / 2;
+            TextRenderer.DrawText(g, b.Lines[i], f, new Rectangle(x, ly + off, w, f.Height), color, LineFlags);
+        }
+    }
+
     void DrawQuote(Graphics g, Block b, Rectangle r)
     {
-        bool verse = b.Kind == Kind.Verse;
+        bool verse = b.Kind == Kind.Verse, src = b.Kind == Kind.Sources;
         using (var path = Theme.RoundRect(r, 12))
         {
             using var br = new SolidBrush(verse ? Theme.VerseBg : Theme.Sidebar);
             g.FillPath(br, path);
         }
-        using (var gold = new SolidBrush(verse ? Theme.Gold : Theme.Success))
-            g.FillRectangle(gold, r.Right - 6, r.Y + 12, 4, r.Height - 24);
-        TextRenderer.DrawText(g, b.Text, _quoteFont, new Rectangle(r.X + 24, r.Y + 16, r.Width - 56, r.Height - 32),
-            verse ? Theme.VerseText : Theme.Text, Flags);
+        if (!src)
+            using (var bar = new SolidBrush(verse ? Theme.Gold : Theme.Success))
+                g.FillRectangle(bar, r.Right - 6, r.Y + 12, 4, r.Height - 24);
+        // Amiri يحجز مساحة كبيرة فوق الحروف لعلامات المصحف؛ نرفع الآية قليلاً لتتوسط صندوقها
+        int lift = verse ? FontOf(Kind.Verse).Height / 9 : 0;
+        DrawLines(g, b, r.X + 24, r.Y + 14 - lift, r.Width - 56, src ? Theme.SubText : verse ? Theme.VerseText : Theme.Text);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) DisposeFonts();
+        if (disposing) { DisposeFonts(); _saveTimer.Dispose(); }
         base.Dispose(disposing);
     }
 }
