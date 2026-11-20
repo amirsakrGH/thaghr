@@ -146,6 +146,27 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | S28 | seerah/10 | Spider/doves at the cave marked weak; «طلع البدر» marked not established for the Hijra | Summary of scholarly views | Wording |
 | S29 | seerah/10 | Suraqa and Kisra's bracelets (البيهقي، «في إسنادها كلام»); Umm Ma'bad «صحّح بعض العلماء إسنادها بمجموع طرقها» | Grading summaries | Grading |
 
+## Seerah batch 3 — chapters 11–15
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| S30 | seerah/11 | Adhan hadith: أبو داود (499) والترمذي (189); consultation: البخاري (604) ومسلم (377) | Numbers from memory | Numbers |
+| S31 | seerah/11 | The Madinah document: «أصلها ثابت وفي بعض ألفاظها كلام»; البخاري (6915) mention of «الصحيفة» | Grading summary; whether 6915 is the right reference for this point | Reference |
+| S32 | seerah/11 | Market hadith «هذا سوقكم…»: ابن ماجه (2233) | Number and grading from memory | Number and grading |
+| S33 | seerah/12 | Who answered «أشيروا علي»: Sa'd ibn Mu'adh (Ibn Ishaq) vs Sa'd ibn Ubada (مسلم 1779) — I mention both | — | That the note is right |
+| S34 | seerah/12 | Al-Hubab's advice marked «في إسنادها ضعف» | Grading | Wording |
+| S35 | seerah/12 | Prisoners teaching writing as ransom: مسند أحمد (2216) | Number and grading from memory | Number and grading |
+| S36 | seerah/12 | Badr hadith numbers: البخاري (3141، 3952، 3957، 3965، 3969، 3988) ومسلم (1752، 1763، 1779، 2873) | Numbers from memory | Numbers |
+| S37 | seerah/13 | «ما ينبغي لنبي إذا لبس لأمته…»: البخاري تعليقاً، ووصله أحمد | Reference | Reference |
+| S38 | seerah/13 | Uhud numbers: البخاري (2805، 3039، 3477، 3724، 4043، 4048، 4051، 4072، 4073، 4075، 4077) ومسلم (940، 1790–1792، 1903، 2505) | Numbers from memory | Numbers |
+| S39 | seerah/14 | Salman's trench idea (sira); the rock and the glad tidings: النسائي (3176) وأحمد, «حسّنها بعض العلماء» | Reference/grading | Reference and grading |
+| S40 | seerah/14 | Nu'aym ibn Mas'ud (sira) | Grading | Wording |
+| S41 | seerah/14 | Khandaq numbers: البخاري (1035، 2837، 4101–4111، 4121، 3803) ومسلم (627، 1768، 1788، 1803، 1805، 2039، 2466) | Numbers from memory | Numbers |
+| S42 | seerah/14 | The year: «الخامسة على الراجح، وقيل الرابعة» | — | — |
+| S43 | seerah/15 | Hudaybiya numbers: البخاري (2699، 2731، 2732، 3182، 3698، 4153، 4154، 4169) ومسلم (1783–1785، 1856، 2496); «إنه لفتح»: أبو داود (2736) | Numbers from memory | Numbers |
+| S44 | seerah/15 | Advice to Abu Jandal «اصبر واحتسب…» (Ibn Hisham, Ahmad) | Reference | Reference |
+| S45 | seerah/15 | Al-Zuhri «فما فتح في الإسلام فتح قبله كان أعظم منه» | Wording from memory | Wording |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |

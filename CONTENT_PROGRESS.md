@@ -50,11 +50,11 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 8 | الإسراء والمعراج | ✅ written |
 | 9 | بيعتا العقبة | ✅ written |
 | 10 | الهجرة | ✅ written |
-| 11 | بناء الدولة في المدينة | ⏳ |
-| 12 | بدر | ⏳ |
-| 13 | أحد | ⏳ |
-| 14 | الخندق | ⏳ |
-| 15 | الحديبية | ⏳ |
+| 11 | بناء الدولة في المدينة | ✅ written |
+| 12 | بدر | ✅ written |
+| 13 | أحد | ✅ written |
+| 14 | الخندق | ✅ written |
+| 15 | الحديبية | ✅ written |
 | 16 | خيبر | ⏳ |
 | 17 | فتح مكة | ⏳ |
 | 18 | حنين وتبوك | ⏳ |
@@ -103,3 +103,8 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/seerah/08-isra-miraj.md | الإسراء والمعراج | 1,120 | 9 | ~6 min |
 | Content/seerah/09-aqaba.md | بيعتا العقبة | 1,052 | 7 | ~6 min |
 | Content/seerah/10-hijra.md | الهجرة | 1,339 | 8 | ~7 min |
+| Content/seerah/11-dawla.md | بناء الدولة في المدينة | 952 | 8 | ~5 min |
+| Content/seerah/12-badr.md | غزوة بدر الكبرى | 1,263 | 9 | ~7 min |
+| Content/seerah/13-uhud.md | غزوة أحد | 1,320 | 10 | ~7 min |
+| Content/seerah/14-khandaq.md | غزوة الخندق (الأحزاب) | 1,167 | 8 | ~6 min |
+| Content/seerah/15-hudaybiya.md | صلح الحديبية | 1,278 | 11 | ~7 min |
