@@ -16,7 +16,7 @@ public static class Database
     public const string Reminder = "reminder";
 
     static string _connStr;
-    const int ContentVersion = 7;
+    const int ContentVersion = 8;
 
     /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
     public static readonly string DataDir =

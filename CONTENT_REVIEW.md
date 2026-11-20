@@ -1,0 +1,38 @@
+# CONTENT_REVIEW — items for a qualified reviewer
+
+These are things I was **not 100% sure of**, so I wrote them down here instead of guessing.
+Please check each one against the printed source (or ask a teacher of hadith/tafsir), then tick it.
+
+How the content is stored: every expanded story is a plain text file in `Content/prophets/` or `Content/seerah/`.
+You can fix a word directly in the file, then rebuild. No programming is needed.
+
+## General checks (apply to every file)
+
+- [ ] **Quran text and diacritics.** Every verse was typed with full tashkeel. Please compare each verse with a printed Mushaf (Hafs). A wrong haraka in a verse matters more than anywhere else.
+- [ ] **Surah:ayah numbers.** Spot-check that each `(سورة: رقم)` points to the quoted words.
+- [ ] **Hadith numbers** follow the common numbering (Bukhari: Fath al-Bari / Dar Ibn Kathir; Muslim: Muhammad Fu'ad Abd al-Baqi). Other print editions number differently.
+- [ ] **Israʼiliyyat.** I left out details that come only from Israelite reports, or marked them «وردت في بعض الروايات ولا تثبت». Please check that I didn't miss any.
+
+## Batch 1 — آدم، إدريس، نوح، هود، صالح
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 1 | 01-adam.md | Hadith «إن الله خلق آدم من قبضة…» cited as أبو داود (4693) and الترمذي (2955) | The numbers are from memory | The numbers and al-Tirmidhi's grading (حسن صحيح) |
+| 2 | 01-adam.md | «كل بني آدم خطاء…» cited as الترمذي (2499) and ابن ماجه (4251), حسّنه الألباني | Some scholars graded it weak (because of Ali ibn Mas'ada) | Whether to keep «حسّنه الألباني» or add the difference of opinion |
+| 3 | 01-adam.md | That the «كلمات» Adam received are ﴿ربنا ظلمنا أنفسنا…﴾ | This is the view of a group of the Salaf, not the only view | That it's acceptable to present it as «كما فسّرها جمع من السلف» |
+| 4 | 02-idris.md | The weak hadith of Abu Dharr (Idris was the first to write with a pen) | I describe it as «في إسناده ضعف شديد» | The grading wording |
+| 5 | 03-nuh.md | Ibn Abbas: «كان بين نوح وآدم عشرة قرون…» attributed to الطبري and الحاكم (صححه) | I'm sure of the meaning; less sure where it appears in al-Hakim and how he graded it | The reference and grading |
+| 6 | 03-nuh.md | Nuh's deathbed counsel: أحمد (6583)، الأدب المفرد (548)، الصحيحة (134) | The numbers are from memory | All three numbers |
+| 7 | 03-nuh.md | «روي عن بعض السلف» that Nuh praised Allah when he ate, drank, dressed… | It's a report from the Tabi'in, not a hadith | That the hedged wording is fine |
+| 8 | 03-nuh.md | Mentions «التحرير والتنوير» for the two views on the flood | Not one of the sources on the brief's list (but it's a Sunni tafsir) | Whether to keep it or replace it with Ibn Kathir only |
+| 9 | 04-hud.md | المؤمنون 31–41 listed «على قول من فسّرها بعاد» | Many mufassirun say it refers to Thamud | That the hedge is enough |
+| 10 | 05-salih.md | The hadith «انبعث لها رجل عزيز عارم…»: البخاري (4942) ومسلم (2855) | The numbers are from memory | The numbers |
+
+## App-wide (not inside the stories)
+
+| # | Where | Item | What to check |
+|---|---|---|---|
+| A1 | Friday reminders (`TrayContext.cs`) | «من قرأ سورة الكهف يوم الجمعة…»: الحاكم والبيهقي، صححه الألباني (صحيح الجامع 6470) | The number 6470 |
+| A2 | Friday reminders | «إن من أفضل أيامكم يوم الجمعة… فأكثروا علي من الصلاة فيه»: أبو داود (1047) | The number |
+| A3 | Friday reminders | «فالتمسوها آخر ساعة بعد العصر»: أبو داود (1048) والنسائي | The number and wording |
+| A4 | Du'as (from the earlier review) | #54 دعاء دخول المنزل: grading note; #5 آل عمران 147 only; أعوذ بكلمات الله التامات: add مسلم (2709) | Approve and I'll apply |

@@ -30,6 +30,8 @@
     <!-- الخط والأيقونة داخل الـ EXE نفسه -->
     <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="Thaghr.Fonts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/app.ico" LogicalName="Thaghr.app.ico" />
+    <!-- المحتوى الطويل: Content/prophets/*.md و Content/seerah/*.md -->
+    <EmbeddedResource Include="Content\**\*.md" LogicalName="Thaghr.Content.%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="Assets\Fonts\*-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 

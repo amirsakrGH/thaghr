@@ -65,7 +65,7 @@ static class UiSnapshot
                 Theme.P = pp; Theme.Scale = 1f;
                 var f = new MainForm(null);
                 f.ShowSection(Database.Prophets);
-                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 6, false });
+                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 3, false });
                 return f;
             });
         }

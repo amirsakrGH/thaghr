@@ -1,0 +1,76 @@
+# CONTENT_PROGRESS — expanded stories
+
+Long stories live in `Content/prophets/*.md` and `Content/seerah/*.md` (format explained in `ContentFiles.cs`).
+When a prophet's file exists, it **replaces** the old short version in the app. Until then the old short version is shown, so nothing is ever missing.
+The Seerah switches to the new chapters only when **all 20** exist (so the section is never half old, half new).
+
+Word counts are Arabic words, without the header. Arabic needs fewer words than English for the same content (about 1 Arabic word for 1.3 English words), so 2,500 Arabic words is roughly 12–15 minutes of careful reading.
+
+## Prophets and Messengers (25)
+
+| # | Prophet | Status | Words | Chapters | Batch |
+|---|---|---|---|---|---|
+| 1 | آدم | ✅ done | | 12 | 1 |
+| 2 | إدريس | ✅ done (short on purpose: little authentic material) | | 7 | 1 |
+| 3 | نوح | ✅ done | | 16 | 1 |
+| 4 | هود | ✅ done | | 8 | 1 |
+| 5 | صالح | ✅ done | | 9 | 1 |
+| 6 | إبراهيم | ⏳ batch 2 | | | |
+| 7 | لوط | ⏳ batch 2 | | | |
+| 8 | إسماعيل | ⏳ batch 2 | | | |
+| 9 | إسحاق | ⏳ batch 2 | | | |
+| 10 | يعقوب | ⏳ batch 3 (with يوسف) | | | |
+| 11 | يوسف | ⏳ batch 3 | | | |
+| 12 | أيوب | ⏳ batch 3 | | | |
+| 13 | شعيب | ⏳ batch 3 | | | |
+| 14 | موسى | ⏳ batch 4 | | | |
+| 15 | هارون | ⏳ batch 4 | | | |
+| 16 | ذو الكفل | ⏳ batch 4 (short: little authentic material) | | | |
+| 17 | داود | ⏳ batch 5 | | | |
+| 18 | سليمان | ⏳ batch 5 | | | |
+| 19 | إلياس | ⏳ batch 5 | | | |
+| 20 | اليسع | ⏳ batch 5 (short) | | | |
+| 21 | يونس | ⏳ batch 6 | | | |
+| 22 | زكريا | ⏳ batch 6 | | | |
+| 23 | يحيى | ⏳ batch 6 | | | |
+| 24 | عيسى | ⏳ batch 6 | | | |
+| 25 | محمد ﷺ | links to the Seerah section | — | — | — |
+
+## Seerah (20 chapters)
+
+| # | Chapter | Status |
+|---|---|---|
+| 1 | النسب والمولد | ⏳ |
+| 2 | الطفولة والشباب | ⏳ |
+| 3 | الزواج من خديجة | ⏳ |
+| 4 | البعثة | ⏳ |
+| 5 | الدعوة السرية والجهرية | ⏳ |
+| 6 | الهجرة إلى الحبشة | ⏳ |
+| 7 | عام الحزن والطائف | ⏳ |
+| 8 | الإسراء والمعراج | ⏳ |
+| 9 | بيعتا العقبة | ⏳ |
+| 10 | الهجرة | ⏳ |
+| 11 | بناء الدولة في المدينة | ⏳ |
+| 12 | بدر | ⏳ |
+| 13 | أحد | ⏳ |
+| 14 | الخندق | ⏳ |
+| 15 | الحديبية | ⏳ |
+| 16 | خيبر | ⏳ |
+| 17 | فتح مكة | ⏳ |
+| 18 | حنين وتبوك | ⏳ |
+| 19 | حجة الوداع | ⏳ |
+| 20 | الوفاة | ⏳ |
+
+## Measured word counts
+
+Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop in the report).
+
+<!-- counts filled in at each commit -->
+
+| File | Title | Words | Chapters | Reading time |
+|---|---|---|---|---|
+| Content/prophets/01-adam.md | آدم | 2,272 | 12 | ~13 min |
+| Content/prophets/02-idris.md | إدريس | 716 | 7 | ~4 min |
+| Content/prophets/03-nuh.md | نوح | 2,718 | 16 | ~15 min |
+| Content/prophets/04-hud.md | هود | 1,277 | 8 | ~7 min |
+| Content/prophets/05-salih.md | صالح | 1,287 | 9 | ~7 min |
