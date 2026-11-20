@@ -15,10 +15,10 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 3 | نوح | ✅ done | | 16 | 1 |
 | 4 | هود | ✅ done | | 8 | 1 |
 | 5 | صالح | ✅ done | | 9 | 1 |
-| 6 | إبراهيم | ⏳ batch 2 | | | |
-| 7 | لوط | ⏳ batch 2 | | | |
-| 8 | إسماعيل | ⏳ batch 2 | | | |
-| 9 | إسحاق | ⏳ batch 2 | | | |
+| 6 | إبراهيم | ✅ done | | | 2 |
+| 7 | لوط | ✅ done | | | 2 |
+| 8 | إسماعيل | ✅ done | | | 2 |
+| 9 | إسحاق | ✅ done | | | 2 |
 | 10 | يعقوب | ⏳ batch 3 (with يوسف) | | | |
 | 11 | يوسف | ⏳ batch 3 | | | |
 | 12 | أيوب | ⏳ batch 3 | | | |
@@ -74,3 +74,7 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/03-nuh.md | نوح | 2,718 | 16 | ~15 min |
 | Content/prophets/04-hud.md | هود | 1,277 | 8 | ~7 min |
 | Content/prophets/05-salih.md | صالح | 1,287 | 9 | ~7 min |
+| Content/prophets/06-ibrahim.md | إبراهيم | 2,926 | 16 | ~16 min |
+| Content/prophets/07-lut.md | لوط | 1,317 | 9 | ~7 min |
+| Content/prophets/08-ismail.md | إسماعيل | 933 | 8 | ~5 min |
+| Content/prophets/09-ishaq.md | إسحاق | 802 | 7 | ~4 min |

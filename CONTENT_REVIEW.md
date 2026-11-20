@@ -28,6 +28,21 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 9 | 04-hud.md | المؤمنون 31–41 listed «على قول من فسّرها بعاد» | Many mufassirun say it refers to Thamud | That the hedge is enough |
 | 10 | 05-salih.md | The hadith «انبعث لها رجل عزيز عارم…»: البخاري (4942) ومسلم (2855) | The numbers are from memory | The numbers |
 
+## Batch 2 — إبراهيم، لوط، إسماعيل، إسحاق
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 11 | 06-ibrahim.md | «أنا دعوة أبي إبراهيم» cited as مسند أحمد (17150), صححه ابن حبان والحاكم | The number is from memory | Number and grading |
+| 12 | 06-ibrahim.md | The saying of إبراهيم التيمي «ومن يأمن البلاء بعد إبراهيم؟» attributed to الطبري/ابن كثير | Wording from memory | Wording and source |
+| 13 | 06-ibrahim.md | Sarah and the tyrant: البخاري (2217، 3358) ومسلم (2371) | The numbers are from memory | Numbers |
+| 14 | 06-ibrahim.md | «ألك حاجة؟ أما إليك فلا» marked as «لا يصح سنده مرفوعاً» | Grading wording | Wording |
+| 15 | 06-ibrahim.md | The conclusion that the sacrificed son is إسماعيل (presented as the stronger view, the other view mentioned) | A known difference of opinion | That the presentation is balanced |
+| 16 | 07-lut.md | The section «موقف الإسلام: بين حرمة الفعل وكرامة الإنسان» (inclinations a person doesn't choose vs actions) | Sensitive topic; I kept it short and general | That the wording is acceptable for young readers |
+| 17 | 08-ismail.md | «ارموا بني إسماعيل»: البخاري (2899، 3373) | Numbers from memory | Numbers |
+| 18 | 08-ismail.md | «إن الله اصطفى كنانة من ولد إسماعيل»: مسلم (2276) | Number from memory | Number |
+| 19 | 09-ishaq.md | «الكريم ابن الكريم…»: البخاري (3382) | Number from memory (it may be 3390) | Number |
+| 20 | 09-ishaq.md | «لا تصدقوا أهل الكتاب ولا تكذبوهم»: البخاري (4485) | Number from memory | Number |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
