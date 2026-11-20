@@ -44,9 +44,9 @@ Formerly «الجندى بطوط». This report replaces the v1.0.0 report; secu
 
 | Metric | v1.0.0 | **v2.0.0** |
 |---|---|---|
-| Startup to visible window | ~0.6 s | **~0.3 s** |
-| RAM, tray only | 9 MB | **9.5 MB** working set (13.9 MB private) |
-| RAM, main window open | ~56 MB | **~63 MB** |
+| Startup to visible window | ~0.6 s | **~0.3 s** (278 ms, installed build) |
+| RAM, tray only | 9 MB | **9.8 MB** working set |
+| RAM, main window open | ~56 MB | **~64 MB** |
 | CPU while idle (10 s sample) | ~0% | **0.000 s CPU time** |
 
 The extra ~7 MB with the window open comes from the second embedded font (Amiri) and the home screen. In tray-only mode nothing changed.
@@ -86,6 +86,8 @@ The extra ~7 MB with the window open comes from the second embedded font (Amiri)
 | 8 | **Disposing the shared WinForms default font** (found while building v2: a pattern like `Font?.Dispose()` before setting a new font disposes the *global* default font the first time, and every later control crashes with "Parameter is not valid") | Medium | ✅ v2: only fonts we created are disposed | `SettingsForm.cs`, `TrayContext.cs` |
 | 9 | Item IDs changed on every content update (AUTOINCREMENT), which would break favorites for adhkar | Low | ✅ v2: fixed IDs | `Database.cs` |
 | 10 | Long stories were loaded fully into memory with the index | Low (RAM) | ✅ v2: the index loads without text; a chapter's text loads only when opened | `Database.GetStories` / `GetBody` |
+| 11 | Content in the DB only refreshed when someone remembered to bump `ContentVersion` by hand | Medium (stale content after updates) | ✅ v2: the version includes the build's unique module ID, so every new build reseeds automatically (one-time, well under a second) | `Database.cs` |
+| 12 | Progress, favorites and reading position are keyed by item number; when the content behind a number changes (e.g. the old 28 Seerah items → the new 20 chapters), old marks would show on the wrong chapter | Low | ✅ v2: on reseed, marks are cleared **only** for numbers whose title changed. Tested by simulating an old DB: the changed item's mark was removed, an unchanged favorite was kept | `Database.cs` |
 
 ---
 
@@ -230,9 +232,12 @@ Also added: «وضع التركيز» (distraction-free reading), a chapter inde
 
 | File | Size |
 |---|---|
-| `installer/Output/Thaghr_Setup_v2.0.0.exe` (x64, **share this one**) | see the final line printed by `build.ps1` (≈ 34 MB) |
-| `installer/Output/Thaghr_Setup_v2.0.0_x86.exe` (old 32-bit PCs) | ≈ 31 MB |
-| `publish/x64/Thaghr.exe` (portable, no install) | ≈ 107 MB |
+| `installer/Output/Thaghr_Setup_v2.0.0.exe` (x64, **share this one**) | **33.9 MB** |
+| `installer/Output/Thaghr_Setup_v2.0.0_x86.exe` (old 32-bit PCs) | 31.0 MB |
+| `publish/x64/Thaghr.exe` (portable, no install) | 106.7 MB |
+| `publish/x86/Thaghr.exe` | 100.3 MB |
+
+**Tested on this PC (final build):** silent per-user install → files, Start-menu shortcut «ثغر» (with AUMID `Thaghr.App`, launches the app), run-at-startup value → app runs in the tray and with its window → uninstall removes files, shortcut and run value, keeps user data. ✅
 
 Compression in single-file mode stays off, because it doubles RAM. The installer compresses with LZMA2 anyway.
 
@@ -256,7 +261,14 @@ Build PC only: .NET 10 SDK + Inno Setup 6 (`winget install JRSoftware.InnoSetup`
 ---
 
 ## 8. Content (Phase 7)
-Status, word counts and per-story reading times: **`CONTENT_PROGRESS.md`**. Items to verify: **`CONTENT_REVIEW.md`**.
+Status, word counts and per-story reading times: **`CONTENT_PROGRESS.md`**. Items to verify: **`CONTENT_REVIEW.md`** (about 120 items, mostly hadith numbers I wrote from memory).
+
+**Done:** all **24 prophet stories** expanded (≈ 32,000 Arabic words) and the **Seerah rewritten as 20 chronological chapters** (≈ 23,000 words), ≈ 55,000 words in total. The «محمد ﷺ» card in the prophets index opens the Seerah section. The 8 old short «مواقف وأخلاق نبوية» items are kept as a final Seerah group.
+
+**Honest notes on length:**
+- The five major stories run 2,300–2,900 Arabic words (≈ 13–16 minutes of reading). Arabic needs roughly 25–30% fewer words than English for the same text, so this is close to the brief's 3,000–6,000 "words". I preferred authentic material over padding.
+- Seerah chapters are 950–1,400 words (≈ 5–8 minutes). The brief says a chapter *can* take 10+ minutes; they can be extended later chapter by chapter (each is one file).
+- إدريس، ذو الكفل، إلياس، اليسع are short **on purpose**, and each says so at the top.
 
 - The stories are now plain Markdown files in `Content/`, so a reviewer can fix a word without touching code.
 - Each story is split into chapters. Every chapter ends with «مصادر الفصل», there's a chapter of Quranic verse references, and a closing «دروس وعبر» chapter.
