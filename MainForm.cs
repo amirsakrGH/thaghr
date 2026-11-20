@@ -347,6 +347,8 @@ public class MainForm : Form
         LeaveStory();
         _story = _stories.FirstOrDefault(s => s.Ord == ord);
         if (_story == null) return;
+        // بطاقة النبي ﷺ في قصص الأنبياء تفتح قسم السيرة النبوية كاملاً
+        if (_story.Section == Database.Prophets && _story.Title == "محمد") { _story = null; ShowSection(Database.Seerah); return; }
         if (Settings.IsTracked(_section)) Database.SetLastOrd(_section, ord);
         Database.SetSetting("last_story", _section + ":" + ord);
         double start = resume && Settings.IsTracked(_section) ? Database.GetReading(_section, ord).Pos : 0;

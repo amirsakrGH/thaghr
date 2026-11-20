@@ -87,6 +87,24 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 48 | 19-ilyas.md | The two readings «إل ياسين» / «آل ياسين» | Qira'at detail | That both are mutawatir |
 | 49 | 19-ilyas.md | That al-Bukhari, Ibn Taymiyya and Ibn Kathir held that al-Khidr died | Attribution from memory | Attribution |
 
+## Batch 6 — يونس، زكريا، يحيى، عيسى
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 50 | 21-yunus.md | «لا ينبغي لعبد أن يقول أنا خير من يونس»: البخاري (3395) ومسلم (2376) | Numbers from memory | Numbers |
+| 51 | 21-yunus.md | The Addas story at Ta'if, «ذاك أخي، كان نبياً وأنا نبي»: سيرة ابن هشام | Wording from memory; the chain is a sira report | Wording and grading |
+| 52 | 21-yunus.md | Dhun-Nun's du'a: الترمذي (3505), صححه الألباني | Number from memory | Number |
+| 53 | 21-yunus.md | The gourd (الدُّبّاء): البخاري (5379) ومسلم (2041) | Numbers from memory | Numbers |
+| 54 | 22-zakariya.md | «كان زكرياء نجاراً»: مسلم (2379) | Number from memory | Number |
+| 55 | 23-yahya.md | «ابنا الخالة» in the Mi'raj hadith: البخاري (3430) | Number from memory | Number |
+| 56 | 23-yahya.md | The five words of Yahya: الترمذي (2863) «حسن صحيح غريب», صححه الألباني | Number and al-Tirmidhi's wording from memory | Number and grading |
+| 57 | 24-isa.md | «أنا أولى الناس بعيسى…»: البخاري (3443) ومسلم (2365); the shahada hadith: البخاري (3435) ومسلم (28) | Numbers from memory | Numbers |
+| 58 | 24-isa.md | «ما من مولود إلا والشيطان يمسه… إلا مريم وابنها»: البخاري (3431) ومسلم (2366) | Numbers from memory | Numbers |
+| 59 | 24-isa.md | «يا أخت هارون» explained by the Prophet ﷺ: مسلم (2135) | Number from memory | Number |
+| 60 | 24-isa.md | Return of Isa: البخاري (2222، 3448) ومسلم (155) | Numbers from memory | Numbers |
+| 61 | 24-isa.md | The Prophet ﷺ standing a whole night with المائدة 118: النسائي (1010) وابن ماجه (1350) | Numbers from memory | Numbers and grading |
+| 62 | 24-isa.md | «متوفيك» explanations and who received the likeness | Kept to «أقوال المفسرين» | That it's balanced |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |

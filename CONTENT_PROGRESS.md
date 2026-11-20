@@ -30,11 +30,11 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 18 | سليمان | ✅ done | | | 5 |
 | 19 | إلياس | ✅ done (short on purpose) | | | 5 |
 | 20 | اليسع | ✅ done (short on purpose) | | | 5 |
-| 21 | يونس | ⏳ batch 6 | | | |
-| 22 | زكريا | ⏳ batch 6 | | | |
-| 23 | يحيى | ⏳ batch 6 | | | |
-| 24 | عيسى | ⏳ batch 6 | | | |
-| 25 | محمد ﷺ | links to the Seerah section | — | — | — |
+| 21 | يونس | ✅ done | | | 6 |
+| 22 | زكريا | ✅ done | | | 6 |
+| 23 | يحيى | ✅ done | | | 6 |
+| 24 | عيسى | ✅ done | | | 6 |
+| 25 | محمد ﷺ | ✅ the card opens the Seerah section | — | — | — |
 
 ## Seerah (20 chapters)
 
@@ -89,3 +89,7 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/18-sulayman.md | سليمان | 1,343 | 10 | ~7 min |
 | Content/prophets/19-ilyas.md | إلياس | 484 | 7 | ~3 min |
 | Content/prophets/20-alyasa.md | اليسع | 265 | 5 | ~1 min |
+| Content/prophets/21-yunus.md | يونس | 919 | 8 | ~5 min |
+| Content/prophets/22-zakariya.md | زكريا | 794 | 7 | ~4 min |
+| Content/prophets/23-yahya.md | يحيى | 767 | 8 | ~4 min |
+| Content/prophets/24-isa.md | عيسى | 1,725 | 12 | ~10 min |
