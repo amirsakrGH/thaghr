@@ -45,11 +45,11 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 3 | الزواج من خديجة | ✅ written |
 | 4 | البعثة | ✅ written |
 | 5 | الدعوة السرية والجهرية | ✅ written |
-| 6 | الهجرة إلى الحبشة | ⏳ |
-| 7 | عام الحزن والطائف | ⏳ |
-| 8 | الإسراء والمعراج | ⏳ |
-| 9 | بيعتا العقبة | ⏳ |
-| 10 | الهجرة | ⏳ |
+| 6 | الهجرة إلى الحبشة | ✅ written |
+| 7 | عام الحزن والطائف | ✅ written |
+| 8 | الإسراء والمعراج | ✅ written |
+| 9 | بيعتا العقبة | ✅ written |
+| 10 | الهجرة | ✅ written |
 | 11 | بناء الدولة في المدينة | ⏳ |
 | 12 | بدر | ⏳ |
 | 13 | أحد | ⏳ |
@@ -98,3 +98,8 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/seerah/03-khadija.md | الزواج من خديجة | 888 | 6 | ~5 min |
 | Content/seerah/04-bitha.md | البعثة | 1,004 | 9 | ~6 min |
 | Content/seerah/05-dawa.md | الدعوة السرية والجهرية | 1,100 | 6 | ~6 min |
+| Content/seerah/06-habasha.md | الهجرة إلى الحبشة | 1,191 | 9 | ~7 min |
+| Content/seerah/07-huzn-taif.md | عام الحزن والطائف | 1,081 | 9 | ~6 min |
+| Content/seerah/08-isra-miraj.md | الإسراء والمعراج | 1,120 | 9 | ~6 min |
+| Content/seerah/09-aqaba.md | بيعتا العقبة | 1,052 | 7 | ~6 min |
+| Content/seerah/10-hijra.md | الهجرة | 1,339 | 8 | ~7 min |

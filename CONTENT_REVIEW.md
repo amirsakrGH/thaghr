@@ -126,6 +126,26 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | S13 | seerah/05 | «صبراً آل ياسر»: الحاكم, صححه الألباني | Reference/grading from memory | Reference |
 | S14 | seerah/05 | Safa: البخاري (4770، 4971) ومسلم (208); «يا فاطمة»: البخاري (2753) ومسلم (206); Khabbab: البخاري (3612); سلى الجزور: البخاري (240) ومسلم (1794); strangling: البخاري (3678) | Numbers from memory | Numbers |
 
+## Seerah batch 2 — chapters 6–10
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| S15 | seerah/06 | «إن بأرض الحبشة ملكاً لا يظلم عنده أحد» | Sira report (Ibn Ishaq) | Grading |
+| S16 | seerah/06 | Umm Salama's narration of Ja'far's speech: مسند أحمد (1740), «حسّنه المحققون» | Number and grading from memory | Number and grading |
+| S17 | seerah/06 | Numbers of the second emigration (83 men, 18 women) | From al-Raheeq; sources differ | — |
+| S18 | seerah/06 | Umar's sister story marked «في أسانيدها ضعف»; dua: الترمذي (3681); Ibn Mas'ud: البخاري (3684) | Grading summary; numbers from memory | Grading; numbers |
+| S19 | seerah/06 | The termites eating the boycott document except «باسمك اللهم» | Sira report | Wording |
+| S20 | seerah/07 | Abu Talib: البخاري (3884، 4772) ومسلم (24); «ضحضاح»: البخاري (3883) ومسلم (209) | Numbers from memory | Numbers |
+| S21 | seerah/07 | The Ta'if du'a «اللهم إليك أشكو…» marked weak (يُروى) | Grading summary | Grading |
+| S22 | seerah/07 | Al-Mut'im: البخاري (3139) | Number from memory | Number |
+| S23 | seerah/08 | Abu Bakr «إن كان قال فقد صدق»: الحاكم, الصحيحة (306) | Number from memory | Number |
+| S24 | seerah/08 | Mi'raj numbers: البخاري (3207، 3887، 349، 3886) ومسلم (162، 163، 164، 170، 172، 177، 178) | Numbers from memory | Numbers |
+| S25 | seerah/09 | «من يؤويني؟ من ينصرني…» and the terms of Aqaba: مسند أحمد (14456) عن جابر | Number from memory | Number and grading |
+| S26 | seerah/09 | «بل الدم الدم والهدم الهدم» — Ibn Ishaq via Ka'b ibn Malik «بإسناد حسن» | Grading summary | Grading |
+| S27 | seerah/10 | Suhayb «ربح صهيب»: الحاكم | Reference/grading | Reference |
+| S28 | seerah/10 | Spider/doves at the cave marked weak; «طلع البدر» marked not established for the Hijra | Summary of scholarly views | Wording |
+| S29 | seerah/10 | Suraqa and Kisra's bracelets (البيهقي، «في إسنادها كلام»); Umm Ma'bad «صحّح بعض العلماء إسنادها بمجموع طرقها» | Grading summaries | Grading |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
