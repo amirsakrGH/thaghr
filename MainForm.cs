@@ -55,7 +55,7 @@ public class MainForm : Form
         _openSettings = openSettings;
 
         Text = "ثغر";
-        Icon = Theme.MakeIcon();
+        Icon = Theme.AppIcon;
         Size = new Size(1100, 720);
         MinimumSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
@@ -171,7 +171,6 @@ public class MainForm : Form
             BackColor = Theme.Sidebar,
             Cursor = Cursors.Hand,
             RightToLeft = RightToLeft.Yes,
-            TabStop = false,
         };
         b.FlatAppearance.BorderSize = 0;
         b.FlatAppearance.MouseOverBackColor = Theme.CardHover;
@@ -193,7 +192,6 @@ public class MainForm : Form
             Margin = new Padding(6, 0, 6, 0),
             Cursor = Cursors.Hand,
             Tag = tag,
-            TabStop = false,
         };
         tb.FlatAppearance.BorderSize = 0;
         tb.Click += click;
@@ -255,7 +253,7 @@ public class MainForm : Form
         _back.FlatStyle = FlatStyle.Flat;
         _back.FlatAppearance.BorderSize = 0;
         _back.BackColor = Theme.Gold;
-        _back.ForeColor = Color.FromArgb(13, 22, 38);
+        _back.ForeColor = Theme.OnGold;
         _back.Cursor = Cursors.Hand;
         _back.RightToLeft = RightToLeft.Yes;
         _back.Size = new Size(130, 34);
@@ -354,7 +352,7 @@ public class MainForm : Form
         _favFilter.Visible = index && Settings.FavoritesEnabled;
         _favFilter.Text = _favOnly ? "★ كل القصص" : "☆ المفضلة فقط";
         _favFilter.BackColor = _favOnly ? Theme.Gold : Theme.Card;
-        _favFilter.ForeColor = _favOnly ? Color.FromArgb(13, 22, 38) : Theme.Text;
+        _favFilter.ForeColor = _favOnly ? Theme.OnGold : Theme.Text;
         _tabs.Visible = showTabs;
         _subTabs.Visible = showSub;
         _header.Height = 52 + (showTabs ? 52 : 0) + (showSub ? 88 : 0) + 12;
@@ -473,13 +471,13 @@ public class MainForm : Form
         {
             bool on = (string)b.Tag == _tab;
             b.BackColor = on ? Theme.Gold : Theme.Card;
-            b.ForeColor = on ? Color.FromArgb(13, 22, 38) : Theme.Text;
+            b.ForeColor = on ? Theme.OnGold : Theme.Text;
         }
         foreach (var b in _subButtons)
         {
             bool on = (string)b.Tag == _duaCat;
-            b.BackColor = on ? Theme.Green.Lighten() : Theme.Card;
-            b.ForeColor = on ? Color.FromArgb(13, 22, 38) : Theme.Text;
+            b.BackColor = on ? Theme.GreenChip : Theme.Card;
+            b.ForeColor = on ? Theme.Navy : Theme.Text;
         }
     }
 

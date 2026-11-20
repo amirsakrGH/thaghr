@@ -27,8 +27,8 @@ public class StoryReader : ScrollCanvas
     double _scale = 1.0;
     const int Strip = 46;   // شريط الأدوات الثابت أعلى القراءة
 
-    public bool ShowFav { get; set; } = true;
-    public bool ShowFontButtons { get; set; } = true;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool ShowFav { get; set; } = true;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool ShowFontButtons { get; set; } = true;
     bool _isFav;
     Rectangle _favBtn, _plusBtn, _minusBtn;
     int _hoverTool = -1;
@@ -208,7 +208,7 @@ public class StoryReader : ScrollCanvas
             if (r.IsEmpty) return;
             using var path = Theme.RoundRect(r, 10);
             using (var br = new SolidBrush(gold ? Theme.Gold : hot ? Theme.CardHover : Theme.Card)) g.FillPath(br, path);
-            TextRenderer.DrawText(g, text, _toolFont, r, gold ? Color.FromArgb(13, 22, 38) : Theme.Text, CenterFlags);
+            TextRenderer.DrawText(g, text, _toolFont, r, gold ? Theme.OnGold : Theme.Text, CenterFlags);
         }
         Btn(_favBtn, _isFav ? "★ في المفضلة" : "☆ أضف للمفضلة", _hoverTool == 0, _isFav);
         Btn(_plusBtn, "أ +", _hoverTool == 1, false);
@@ -339,7 +339,7 @@ public class StoryReader : ScrollCanvas
                 g.FillPath(br, path);
                 if (i != 1) { using var pen = new Pen(Color.FromArgb(on ? 120 : 40, Theme.Gold), 1.2f); g.DrawPath(pen, path); }
             }
-            var fg = i == 1 ? Color.FromArgb(13, 22, 38) : on ? Theme.Text : Color.FromArgb(90, Theme.SubText);
+            var fg = i == 1 ? Theme.OnGold : on ? Theme.Text : Color.FromArgb(90, Theme.SubText);
             string arrow = i == 0 ? "→ " : i == 2 ? " ←" : "";
             TextRenderer.DrawText(g, i == 0 ? arrow + labels[i] : i == 2 ? labels[i] + arrow : labels[i], _navFont,
                 i == 1 ? new Rectangle(r.X + 6, r.Y, r.Width - 12, r.Height) : new Rectangle(r.X + 6, r.Y + 8, r.Width - 12, 26), fg, CenterFlags);
@@ -355,13 +355,13 @@ public class StoryReader : ScrollCanvas
         bool verse = b.Kind == Kind.Verse;
         using (var path = Theme.RoundRect(r, 12))
         {
-            using var br = new SolidBrush(verse ? Color.FromArgb(28, 44, 70) : Theme.Sidebar);
+            using var br = new SolidBrush(verse ? Theme.VerseBg : Theme.Sidebar);
             g.FillPath(br, path);
         }
-        using (var gold = new SolidBrush(verse ? Theme.Gold : Theme.Green.Lighten()))
+        using (var gold = new SolidBrush(verse ? Theme.Gold : Theme.Success))
             g.FillRectangle(gold, r.Right - 6, r.Y + 12, 4, r.Height - 24);
         TextRenderer.DrawText(g, b.Text, _quoteFont, new Rectangle(r.X + 24, r.Y + 16, r.Width - 56, r.Height - 32),
-            verse ? Color.FromArgb(246, 232, 190) : Theme.Text, Flags);
+            verse ? Theme.VerseText : Theme.Text, Flags);
     }
 
     protected override void Dispose(bool disposing)

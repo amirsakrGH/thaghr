@@ -18,11 +18,30 @@ public static class Database
     static string _connStr;
     const int ContentVersion = 6;
 
-    public static void Init()
+    /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
+    public static readonly string DataDir =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GundiBatout");
+    static string DbPath => Path.Combine(DataDir, "gundi.db");
+
+    /// <summary>يفتح القاعدة؛ لو كان الملف تالفاً يُنقل جانباً (gundi.db.corrupt) ويُعاد إنشاؤه من المحتوى المدمج</summary>
+    public static bool TryInit()
     {
-        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GundiBatout");
-        Directory.CreateDirectory(dir);
-        _connStr = new SqliteConnectionStringBuilder { DataSource = Path.Combine(dir, "gundi.db") }.ToString();
+        try { Init(); return true; }
+        catch (Exception ex) { Log.Error("DB init", ex); }
+        try
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(DbPath)) File.Move(DbPath, DbPath + ".corrupt", true);
+            Init();
+            return true;
+        }
+        catch (Exception ex) { Log.Error("DB re-init", ex); return false; }
+    }
+
+    static void Init()
+    {
+        Directory.CreateDirectory(DataDir);
+        _connStr = new SqliteConnectionStringBuilder { DataSource = DbPath }.ToString();
 
         Exec(@"CREATE TABLE IF NOT EXISTS items(
                  id INTEGER PRIMARY KEY AUTOINCREMENT,

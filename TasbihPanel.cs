@@ -120,7 +120,7 @@ public class TasbihPanel : Panel
             var r = new Rectangle(x, y, widths[i], h);
             bool on = i == selected;
             using (var br = new SolidBrush(on ? Theme.Gold : Theme.Card)) using (var path = Theme.RoundRect(r, 12)) g.FillPath(br, path);
-            TextRenderer.DrawText(g, labels[i], _chip, r, on ? Color.FromArgb(13, 22, 38) : Theme.Text, Center);
+            TextRenderer.DrawText(g, labels[i], _chip, r, on ? Theme.OnGold : Theme.Text, Center);
             _chips.Add((r, i, isTarget));
             x -= gap;
         }

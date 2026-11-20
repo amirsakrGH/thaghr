@@ -27,7 +27,7 @@ public class SettingsForm : Form
     public SettingsForm()
     {
         Text = "الإعدادات";
-        Icon = Theme.MakeIcon();
+        Icon = Theme.AppIcon;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -109,7 +109,7 @@ public class SettingsForm : Form
 
         // ───── أزرار الحفظ ─────
         var ok = new Button { Text = "حفظ", DialogResult = DialogResult.OK, Size = new Size(110, 38), Location = new Point(310, 13),
-                              FlatStyle = FlatStyle.Flat, BackColor = Theme.Gold, ForeColor = Color.FromArgb(13, 22, 38) };
+                              FlatStyle = FlatStyle.Flat, BackColor = Theme.Gold, ForeColor = Theme.OnGold };
         var cancel = new Button { Text = "إلغاء", DialogResult = DialogResult.Cancel, Size = new Size(110, 38), Location = new Point(190, 13),
                                   FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
         ok.FlatAppearance.BorderSize = 0;

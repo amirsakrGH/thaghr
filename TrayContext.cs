@@ -23,7 +23,7 @@ public class TrayContext : ApplicationContext
 
         _tray = new NotifyIcon
         {
-            Icon = Theme.MakeIcon(),
+            Icon = Theme.TrayIcon,
             Text = "ثغر",
             Visible = true,
             ContextMenuStrip = menu,
@@ -35,7 +35,29 @@ public class TrayContext : ApplicationContext
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
 
+        // إغلاق ويندوز أو تسجيل الخروج: إزالة الأيقونة حتى لا تبقى «شبحاً» في الـ Tray
+        Application.ApplicationExit += (_, _) => Cleanup();
+
         if (!startHidden) ShowMain(); else TrimMemory();
+    }
+
+    bool _cleaned;
+    void Cleanup()
+    {
+        if (_cleaned) return;
+        _cleaned = true;
+        _timer.Stop();
+        _timer.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+    }
+
+    /// <summary>تنبيه لمرة واحدة: إغلاق النافذة لا يُنهي التطبيق</summary>
+    void ShowTrayHintOnce()
+    {
+        if (Database.GetSetting("tray_hint_shown") == "1") return;
+        Database.SetSetting("tray_hint_shown", "1");
+        _tray.ShowBalloonTip(4000, "ثغر ما زال يعمل", "التطبيق في أيقونة الساعة بجوار الوقت. للخروج: زر الفأرة الأيمن ← خروج.", ToolTipIcon.None);
     }
 
     void OnTick()
@@ -65,13 +87,13 @@ public class TrayContext : ApplicationContext
         }
     }
 
-    void ShowMain()
+    public void ShowMain()
     {
         if (_main == null || _main.IsDisposed)
         {
             _main = new MainForm(OpenSettings);
             // عند الإغلاق تُحرَّر الذاكرة (يبقى التطبيق في الـ Tray)
-            _main.FormClosed += (_, _) => { _main = null; TrimMemory(); };
+            _main.FormClosed += (_, _) => { bool user = _main is { ExitRequested: false }; _main = null; TrimMemory(); if (user) ShowTrayHintOnce(); };
         }
         if (!_main.Visible) _main.Show();
         if (_main.WindowState == FormWindowState.Minimized) _main.WindowState = FormWindowState.Normal;
@@ -110,10 +132,8 @@ public class TrayContext : ApplicationContext
 
     void ExitApp()
     {
-        _timer.Stop();
-        _tray.Visible = false;
-        _tray.Dispose();
         if (_main != null && !_main.IsDisposed) { _main.ExitRequested = true; _main.Close(); }
+        Cleanup();
         ExitThread();
     }
 }

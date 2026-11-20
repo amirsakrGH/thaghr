@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,10 +16,22 @@
     <TieredCompilation>true</TieredCompilation>
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
-  </PropertyGroup>
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>الجندى بطوط — ثغر</Product>
+    <Company>Amir Sakr</Company>
+    <Copyright>© 2026 Amir Sakr</Copyright>
+      </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
+    <!-- الخط والأيقونة داخل الـ EXE نفسه -->
+    <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="GundiBatout.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/app.ico" LogicalName="GundiBatout.app.ico" />
+    <None Include="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="OFL.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 
 </Project>

@@ -2,20 +2,65 @@ namespace GundiBatout;
 
 static class Program
 {
+    const string MutexName = "GundiBatout_SingleInstance";
+    const string ShowEventName = "GundiBatout_ShowWindow";
+
     [STAThread]
     static void Main(string[] args)
     {
-        // نسخة واحدة فقط من التطبيق
-        using var mutex = new Mutex(true, "GundiBatout_SingleInstance", out bool createdNew);
-        if (!createdNew) return;
+        // نسخة واحدة فقط: التشغيل الثاني يُظهر نافذة النسخة الأولى ثم يخرج
+        using var mutex = new Mutex(true, MutexName, out bool createdNew);
+        if (!createdNew)
+        {
+            try { using var ev = EventWaitHandle.OpenExisting(ShowEventName); ev.Set(); } catch { }
+            return;
+        }
+        using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Log.Error("UI", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("Domain", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("Task", e.Exception); e.SetObserved(); };
 
         ApplicationConfiguration.Initialize();
+        Theme.LoadFonts();
 
-        Database.Init();
+        if (!Database.TryInit())
+        {
+            MessageBox.Show("تعذّر فتح بيانات التطبيق. جرّب إعادة تشغيل الجهاز أو إعادة تثبيت البرنامج.",
+                "ثغر", MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1,
+                MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            return;
+        }
         Settings.Load();
 
         // عند التشغيل مع ويندوز يبدأ مخفياً في الـ Tray
         bool startHidden = args.Contains("--tray");
-        Application.Run(new TrayContext(startHidden));
+        var ctx = new TrayContext(startHidden);
+        var ui = SynchronizationContext.Current;
+        ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) => ui.Post(_ => ctx.ShowMain(), null), null, -1, false);
+        Application.Run(ctx);
+    }
+}
+
+/// <summary>سجل أخطاء محلي صغير (لا يتجاوز ١ ميجابايت) — لا تظهر تفاصيل تقنية للمستخدم أبداً</summary>
+static class Log
+{
+    static readonly string FilePath = Path.Combine(Database.DataDir, "error.log");
+    static readonly object Lock = new();
+
+    public static void Error(string where, Exception ex)
+    {
+        try
+        {
+            lock (Lock)
+            {
+                Directory.CreateDirectory(Database.DataDir);
+                var fi = new FileInfo(FilePath);
+                if (fi.Exists && fi.Length > 1_000_000) File.Move(FilePath, FilePath + ".old", true);
+                File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}: {ex}\r\n\r\n");
+            }
+        }
+        catch { /* السجل نفسه لا يجب أن يُسقط التطبيق */ }
     }
 }

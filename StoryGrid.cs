@@ -23,7 +23,7 @@ public class StoryGrid : ScrollCanvas
     public event Action<IndexItem> Selected;
     /// <summary>نقر يمين على بطاقة (لقائمة: مقروء / مفضلة)</summary>
     public event Action<IndexItem, Point> ContextRequested;
-    public string EmptyText { get; set; } = "";
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public string EmptyText { get; set; } = "";
 
     const TextFormatFlags Center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                                    TextFormatFlags.RightToLeft | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
@@ -145,7 +145,7 @@ public class StoryGrid : ScrollCanvas
             if (it.Fav)
                 TextRenderer.DrawText(g, "★", _hdrFont, new Rectangle(r.X + 8, r.Y + 26, 26, 24), Theme.Gold, Center);
             if (it.Read)
-                TextRenderer.DrawText(g, "✓ مقروء", _numFont, new Rectangle(r.X + 8, r.Y + 8, 70, 18), Theme.Green.Lighten(), Center);
+                TextRenderer.DrawText(g, "✓ مقروء", _numFont, new Rectangle(r.X + 8, r.Y + 8, 70, 18), Theme.Success, Center);
         }
     }
 
@@ -173,8 +173,3 @@ public class StoryGrid : ScrollCanvas
     }
 }
 
-static class ColorExt
-{
-    /// <summary>تفتيح لون ليظهر على الخلفية الداكنة</summary>
-    public static Color Lighten(this Color c) => Color.FromArgb(Math.Min(255, c.R + 70), Math.Min(255, c.G + 90), Math.Min(255, c.B + 70));
-}
