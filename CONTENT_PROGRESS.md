@@ -92,4 +92,4 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/21-yunus.md | يونس | 919 | 8 | ~5 min |
 | Content/prophets/22-zakariya.md | زكريا | 794 | 7 | ~4 min |
 | Content/prophets/23-yahya.md | يحيى | 767 | 8 | ~4 min |
-| Content/prophets/24-isa.md | عيسى | 1,725 | 12 | ~10 min |
+| Content/prophets/24-isa.md | عيسى | 2,322 | 15 | ~13 min |

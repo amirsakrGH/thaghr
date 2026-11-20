@@ -104,6 +104,8 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 60 | 24-isa.md | Return of Isa: البخاري (2222، 3448) ومسلم (155) | Numbers from memory | Numbers |
 | 61 | 24-isa.md | The Prophet ﷺ standing a whole night with المائدة 118: النسائي (1010) وابن ماجه (1350) | Numbers from memory | Numbers and grading |
 | 62 | 24-isa.md | «متوفيك» explanations and who received the likeness | Kept to «أقوال المفسرين» | That it's balanced |
+| 63 | 24-isa.md | Najran delegation: البخاري (4380) ومسلم (2420); the year «التاسعة على المشهور» | Numbers and year from memory | Numbers; year |
+| 64 | 24-isa.md | «خير نسائها مريم… وخديجة»: البخاري (3432) ومسلم (2430); al-Nawwas ibn Sam'an: مسلم (2937) | Numbers from memory | Numbers |
 
 ## App-wide (not inside the stories)
 
