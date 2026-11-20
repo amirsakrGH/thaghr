@@ -40,11 +40,11 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 
 | # | Chapter | Status |
 |---|---|---|
-| 1 | النسب والمولد | ⏳ |
-| 2 | الطفولة والشباب | ⏳ |
-| 3 | الزواج من خديجة | ⏳ |
-| 4 | البعثة | ⏳ |
-| 5 | الدعوة السرية والجهرية | ⏳ |
+| 1 | النسب والمولد | ✅ written |
+| 2 | الطفولة والشباب | ✅ written |
+| 3 | الزواج من خديجة | ✅ written |
+| 4 | البعثة | ✅ written |
+| 5 | الدعوة السرية والجهرية | ✅ written |
 | 6 | الهجرة إلى الحبشة | ⏳ |
 | 7 | عام الحزن والطائف | ⏳ |
 | 8 | الإسراء والمعراج | ⏳ |
@@ -93,3 +93,8 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/22-zakariya.md | زكريا | 794 | 7 | ~4 min |
 | Content/prophets/23-yahya.md | يحيى | 767 | 8 | ~4 min |
 | Content/prophets/24-isa.md | عيسى | 2,322 | 15 | ~13 min |
+| Content/seerah/01-nasab-mawlid.md | النسب والمولد | 1,381 | 8 | ~8 min |
+| Content/seerah/02-tufula-shabab.md | الطفولة والشباب | 952 | 8 | ~5 min |
+| Content/seerah/03-khadija.md | الزواج من خديجة | 888 | 6 | ~5 min |
+| Content/seerah/04-bitha.md | البعثة | 1,004 | 9 | ~6 min |
+| Content/seerah/05-dawa.md | الدعوة السرية والجهرية | 1,100 | 6 | ~6 min |

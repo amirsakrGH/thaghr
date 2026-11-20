@@ -107,6 +107,25 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 63 | 24-isa.md | Najran delegation: البخاري (4380) ومسلم (2420); the year «التاسعة على المشهور» | Numbers and year from memory | Numbers; year |
 | 64 | 24-isa.md | «خير نسائها مريم… وخديجة»: البخاري (3432) ومسلم (2430); al-Nawwas ibn Sam'an: مسلم (2937) | Numbers from memory | Numbers |
 
+## Seerah batch 1 — chapters 1–5
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| S1 | seerah/01 | Abd al-Muttalib and Abraha dialogue («أنا رب الإبل…») | Sira report without a strong chain (marked as such) | Wording |
+| S2 | seerah/01 | Halima's barakah story (Ibn Ishaq) — marked «في إسنادها كلام» | Grading | Wording |
+| S3 | seerah/01 | Date of birth: 12 Rabi' I as «المشهور», 9th by astronomical calculation | Presentation of the difference | — |
+| S4 | seerah/02 | Bahira story: الترمذي (3620), with the note that Abu Bakr and Bilal in the text are rejected | Number and the grading summary | Number; wording |
+| S5 | seerah/02 | Hilf al-Fudul hadith: البيهقي/أحمد, صححه الألباني في فقه السيرة | Reference from memory | Reference and grading |
+| S6 | seerah/02 | «إزاري إزاري»: البخاري (364، 1582) ومسلم (340) | Numbers from memory | Numbers |
+| S7 | seerah/03 | Khadija's age (40 «المشهور», 28 another view) | Presentation of the difference | — |
+| S8 | seerah/03 | «آمنت بي إذ كفر بي الناس»: مسند أحمد (24864) | Number from memory | Number and grading |
+| S9 | seerah/03 | Black Stone arbitration: أحمد (15504) والحاكم | Number from memory | Number |
+| S10 | seerah/04 | Abu Bakr «صدق، وواساني بنفسه وماله»: البخاري (3661) | Number from memory | Number |
+| S11 | seerah/05 | «الشمس في يميني…» marked weak; alternative wording from الطبراني الأوسط «بإسناد حسن» | Grading summary from memory | Grading and wording |
+| S12 | seerah/05 | Utba's offer: مصنف ابن أبي شيبة / أبو يعلى, «حسّنها بعض المحققين» | Reference/grading from memory | Reference |
+| S13 | seerah/05 | «صبراً آل ياسر»: الحاكم, صححه الألباني | Reference/grading from memory | Reference |
+| S14 | seerah/05 | Safa: البخاري (4770، 4971) ومسلم (208); «يا فاطمة»: البخاري (2753) ومسلم (206); Khabbab: البخاري (3612); سلى الجزور: البخاري (240) ومسلم (1794); strangling: البخاري (3678) | Numbers from memory | Numbers |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
