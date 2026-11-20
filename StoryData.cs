@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>يجمع كل قصص الأقسام الثلاثة (الأنبياء، البطولات، السيرة) في صيغة موحدة للقراءة</summary>
 public static class StoryData

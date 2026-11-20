@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 public record Item(int Id, string Category, string Title, string Body, string Source);
 public record StoryRow(string Section, int Ord, string Grp, string Title, string Subtitle, string Body, string Source);
@@ -20,12 +20,27 @@ public static class Database
 
     /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
     public static readonly string DataDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GundiBatout");
-    static string DbPath => Path.Combine(DataDir, "gundi.db");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Thaghr");
+    static string DbPath => Path.Combine(DataDir, "thaghr.db");
+    static readonly string OldDbPath =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GundiBatout", "gundi.db");
 
-    /// <summary>يفتح القاعدة؛ لو كان الملف تالفاً يُنقل جانباً (gundi.db.corrupt) ويُعاد إنشاؤه من المحتوى المدمج</summary>
+    /// <summary>نقل بيانات الإصدار القديم (%APPDATA%\GundiBatout) مرة واحدة؛ النسخة القديمة تبقى كما هي احتياطاً</summary>
+    static void MigrateOldData()
+    {
+        try
+        {
+            if (File.Exists(DbPath) || !File.Exists(OldDbPath)) return;
+            Directory.CreateDirectory(DataDir);
+            File.Copy(OldDbPath, DbPath);
+        }
+        catch (Exception ex) { Log.Error("Migrate", ex); }
+    }
+
+    /// <summary>يفتح القاعدة؛ لو كان الملف تالفاً يُنقل جانباً (thaghr.db.corrupt) ويُعاد إنشاؤه من المحتوى المدمج</summary>
     public static bool TryInit()
     {
+        MigrateOldData();
         try { Init(); return true; }
         catch (Exception ex) { Log.Error("DB init", ex); }
         try

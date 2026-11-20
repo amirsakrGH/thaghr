@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>الألوان والخطوط: كحلي ليلي + ذهبي مطفأ (الوضع الداكن افتراضي)</summary>
 public static class Theme
@@ -81,6 +81,6 @@ public static class Theme
 
     static Icon _icon;
     /// <summary>أيقونة التطبيق متعددة المقاسات (16–256) مدمجة في البرنامج</summary>
-    public static Icon AppIcon => _icon ??= new Icon(typeof(Theme).Assembly.GetManifestResourceStream("GundiBatout.app.ico"));
+    public static Icon AppIcon => _icon ??= new Icon(typeof(Theme).Assembly.GetManifestResourceStream("Thaghr.app.ico"));
     public static Icon TrayIcon => new(AppIcon, SystemInformation.SmallIconSize);
 }

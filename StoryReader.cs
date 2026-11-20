@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Text.RegularExpressions;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>
 /// وضع قراءة القصة: عمود نصي بعرض أقصى ٨٠٠ بكسل في المنتصف، عناوين فرعية، فقرات بتباعد مريح،

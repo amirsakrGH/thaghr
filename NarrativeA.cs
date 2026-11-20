@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>سرد متصل لقصص الأنبياء (الجزء الأول). الآيات تُعرض تلقائياً في صناديق الاقتباس.</summary>
 public static class NarrativeA

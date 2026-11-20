@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>إشعار هادئ منبثق في ركن الشاشة (نافذة خفيفة لا تسرق التركيز)</summary>
 public class ToastForm : Form

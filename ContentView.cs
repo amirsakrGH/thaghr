@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>عرض البطاقات (الأذكار والأدعية ونتائج البحث): مرسوم يدوياً، بعرض أقصى مريح للقراءة</summary>
 public class ContentView : ScrollCanvas

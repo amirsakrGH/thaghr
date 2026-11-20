@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>محتوى إضافي: أذكار الاستيقاظ وبعد الصلاة، أنبياء وبطولات وسيرة ورسائل تذكير إضافية</summary>
 public static class SeedExtra

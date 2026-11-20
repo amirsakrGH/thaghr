@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>
 /// أساس كل الواجهات المرسومة يدوياً: تمرير مخصص (بدون AutoScroll ولا نقل بكسلات) فلا تظهر بقايا رسم قديمة،

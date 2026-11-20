@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 public class SettingsForm : Form
 {

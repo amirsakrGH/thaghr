@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>سبحة إلكترونية: اضغط الدائرة (أو المسطرة) للعدّ؛ الهدف ٣٣ / ١٠٠ / ١٠٠٠ والحفظ في الإعدادات</summary>
 public class TasbihPanel : Panel

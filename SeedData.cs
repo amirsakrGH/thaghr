@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 public record SeedRow(string Category, string Sub, string Title, string Body, string Source);
 

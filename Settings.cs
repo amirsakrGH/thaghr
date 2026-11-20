@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>الإعدادات تُحفظ في جدول settings بقاعدة البيانات المحلية</summary>
 public static class Settings
@@ -27,7 +27,8 @@ public static class Settings
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string AppName = "GundiBatout";
+    const string AppName = "Thaghr";
+    const string OldAppName = "GundiBatout";
 
     public static void Load()
     {
@@ -35,7 +36,13 @@ public static class Settings
         NotificationsEnabled = Database.GetSetting("notify") != "0";
         DarkMode = Database.GetSetting("dark") != "0";
         // الحقيقة في الريجستري (قد يضبطها المثبّت أو يحذفها إلغاء التثبيت)
-        try { using var k = Registry.CurrentUser.OpenSubKey(RunKey); RunAtStartup = k?.GetValue(AppName) != null; } catch { RunAtStartup = false; }
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey);
+            RunAtStartup = k?.GetValue(AppName) != null || k?.GetValue(OldAppName) != null;
+        }
+        catch { RunAtStartup = false; }
+        if (RunAtStartup) ApplyStartup();   // يحوّل قيمة الإصدار القديم إلى الاسم الجديد
         TrackRead = Database.GetSetting("track_read") != "0";
         ShowReadBadge = Database.GetSetting("show_read") != "0";
         FavoritesEnabled = Database.GetSetting("fav_enabled") != "0";
@@ -68,6 +75,7 @@ public static class Settings
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, true);
             if (key == null) return;
+            key.DeleteValue(OldAppName, false);
             if (RunAtStartup)
                 key.SetValue(AppName, "\"" + Application.ExecutablePath + "\" --tray");
             else

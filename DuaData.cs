@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>
 /// الأدعية المختارة مصنّفة. لكل دعاء: النص بالتشكيل، والمناسبة والفضل، والتخريج.

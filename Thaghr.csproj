@@ -7,7 +7,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Thaghr</AssemblyName>
-    <RootNamespace>GundiBatout</RootNamespace>
+    <RootNamespace>Thaghr</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -18,15 +18,15 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <Version>1.0.0</Version>
-    <Product>الجندى بطوط — ثغر</Product>
+    <Product>ثغر</Product>
     <Company>Amir Sakr</Company>
     <Copyright>© 2026 Amir Sakr</Copyright>
       </PropertyGroup>
 
   <ItemGroup>
     <!-- الخط والأيقونة داخل الـ EXE نفسه -->
-    <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="GundiBatout.Fonts.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Assets/app.ico" LogicalName="GundiBatout.app.ico" />
+    <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="Thaghr.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/app.ico" LogicalName="Thaghr.app.ico" />
     <None Include="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="OFL.txt" />
   </ItemGroup>
 

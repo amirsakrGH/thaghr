@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>سرد متصل لقصص الأنبياء (الجزء الثاني): لوط، إسماعيل، يعقوب، يوسف، أيوب، شعيب.</summary>
 public static class NarrativeB

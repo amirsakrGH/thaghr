@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace GundiBatout;
+namespace Thaghr;
 
 public record IndexItem(int Ord, string Group, string Title, string Caption, string Subtitle, bool Read, bool Last, bool Fav = false);
 

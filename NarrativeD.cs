@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>سرد متصل لقصص الأنبياء (الجزء الرابع): يونس، زكريا، عيسى، ومجمع الأجزاء.</summary>
 public static class NarrativeD

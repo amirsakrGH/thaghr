@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>قلب التطبيق في الخلفية: أيقونة System Tray + مؤقت الإشعارات (استهلاك شبه معدوم)</summary>
 public class TrayContext : ApplicationContext

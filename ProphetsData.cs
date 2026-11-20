@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 public record ProphetStory(int Ord, string Name, string Subtitle, string Intro, string Trials, string Miracles, string Lessons, string Source);
 

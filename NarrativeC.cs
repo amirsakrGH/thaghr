@@ -1,4 +1,4 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 /// <summary>سرد متصل لقصص الأنبياء (الجزء الثالث): موسى، داود، سليمان.</summary>
 public static class NarrativeC

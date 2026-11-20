@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$version = ([xml](Get-Content GundiBatout.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$version = ([xml](Get-Content Thaghr.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 6 not found. Install it: winget install JRSoftware.InnoSetup" }
@@ -17,13 +17,13 @@ foreach ($arch in 'x64', 'x86') {
     # No PublishTrimmed: trimming breaks WinForms.
     # No EnableCompressionInSingleFile: it doubles RAM (126 MB vs 57 MB) because the runtime is unpacked into memory;
     # the installer already compresses with LZMA2, so the download size barely changes.
-    dotnet publish GundiBatout.csproj -c Release -r "win-$arch" --self-contained true `
+    dotnet publish Thaghr.csproj -c Release -r "win-$arch" --self-contained true `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:DebugType=none -o "publish\$arch"
     if ($LASTEXITCODE) { throw "publish $arch failed" }
 
     Write-Host "== Installer $arch ==" -ForegroundColor Cyan
-    & $iscc /Q "/DAppVersion=$version" "/DArch=$arch" installer\AlGendyBatout.iss
+    & $iscc /Q "/DAppVersion=$version" "/DArch=$arch" installer\Thaghr.iss
     if ($LASTEXITCODE) { throw "Inno Setup ($arch) failed" }
 }
 

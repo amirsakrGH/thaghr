@@ -1,10 +1,10 @@
-namespace GundiBatout;
+namespace Thaghr;
 
 static class Program
 {
-    const string MutexName = "GundiBatout_SingleInstance";
-    const string ShowEventName = "GundiBatout_ShowWindow";
-    const string AppId = "AmirSakr.AlGendyBatout";
+    const string MutexName = "Thaghr_SingleInstance";
+    const string ShowEventName = "Thaghr_ShowWindow";
+    const string AppId = "Thaghr.App";
 
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
@@ -38,6 +38,9 @@ static class Program
             return;
         }
         Settings.Load();
+#if DEBUG
+        if (args.Length == 2 && args[0] == "--snap") { UiSnapshot.Run(args[1]); return; }
+#endif
 
         // عند التشغيل مع ويندوز يبدأ مخفياً في الـ Tray
         bool startHidden = args.Contains("--tray");

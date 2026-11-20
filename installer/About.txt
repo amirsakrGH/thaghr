@@ -1,4 +1,4 @@
-﻿الجندى بطوط — ثغر
+﻿ثغر (Thaghr)
 "اذكر ربك وكن على ثغرك"
 
 تطبيق خفيف لويندوز يعمل بدون إنترنت تماماً، ويبقى بهدوء بجوار الساعة:
@@ -11,12 +11,12 @@
 لا يتصل بالإنترنت ولا يرسل أي بيانات.
 
 بياناتك (الإعدادات، التقدم، المفضلة) تُحفظ على جهازك فقط في:
-%APPDATA%\GundiBatout
+%LOCALAPPDATA%\Thaghr
 
 الخط: Cairo — مرخّص بـ SIL Open Font License 1.1 (ملف Cairo-OFL.txt).
 
 -------------------------------------------------------------
 
-Al-Gendy Batout (Thaghr) — a lightweight, fully offline Windows tray app
+Thaghr (ثغر) — a lightweight, fully offline Windows tray app
 for adhkar, du'as, stories of the prophets, the Seerah and Islamic history.
 No internet, no telemetry, no extra downloads. Font: Cairo (SIL OFL 1.1).
