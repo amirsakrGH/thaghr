@@ -16,7 +16,8 @@ public static class Database
     public const string Reminder = "reminder";
 
     static string _connStr;
-    const int ContentVersion = 8;
+    /// <summary>يتغير مع كل بناء جديد للبرنامج، فيُعاد نسخ المحتوى المدمج تلقائياً بعد أي تحديث (لا حاجة لتذكّر رفع رقم)</summary>
+    static readonly string ContentVersion = "9:" + typeof(Database).Assembly.ManifestModule.ModuleVersionId.ToString("N");
 
     /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
     public static readonly string DataDir =
@@ -94,14 +95,18 @@ public static class Database
                DROP TABLE IF EXISTS prophet_stories;");
 
         // إعادة تعبئة المحتوى عند تغير النسخة فقط (التقدم في القراءة والإعدادات تبقى كما هي)
-        if (GetSetting("content_version") != ContentVersion.ToString())
+        if (GetSetting("content_version") != ContentVersion)
         {
             using var c = Open();
             using var tx = c.BeginTransaction();
             using (var del = c.CreateCommand())
             {
                 del.Transaction = tx;
-                del.CommandText = "DELETE FROM items; DELETE FROM stories;";
+                // نحفظ العناوين القديمة لنعرف أي عنصر تغيّر محتواه في نفس الرقم
+                del.CommandText = "DROP TABLE IF EXISTS temp.old_titles; " +
+                                  "CREATE TEMP TABLE old_titles AS SELECT section, ord, title FROM stories " +
+                                  "UNION ALL SELECT 'item', id, title FROM items; " +
+                                  "DELETE FROM items; DELETE FROM stories;";
                 del.ExecuteNonQuery();
             }
             int id = 0;   // أرقام ثابتة (لا AUTOINCREMENT) حتى تبقى المفضلة صحيحة بعد تحديث المحتوى
@@ -132,8 +137,21 @@ public static class Database
                 cmd.Parameters.AddWithValue("$src", s.Source ?? "");
                 cmd.ExecuteNonQuery();
             }
+            // التقدم والمفضلة مرتبطة برقم العنصر؛ إن صار الرقم لمحتوى آخر نمسحها لهذا العنصر فقط
+            using (var clean = c.CreateCommand())
+            {
+                clean.Transaction = tx;
+                const string stale = "SELECT o.section, o.ord FROM temp.old_titles o " +
+                    "LEFT JOIN (SELECT section, ord, title FROM stories UNION ALL SELECT 'item', id, title FROM items) n " +
+                    "ON n.section = o.section AND n.ord = o.ord WHERE n.title IS NULL OR n.title <> o.title";
+                clean.CommandText = $"DELETE FROM progress WHERE (section, ord) IN ({stale}); " +
+                                    $"DELETE FROM reading WHERE (section, ord) IN ({stale}); " +
+                                    $"DELETE FROM favorites WHERE (section, ord) IN ({stale}); " +
+                                    "DROP TABLE temp.old_titles;";
+                clean.ExecuteNonQuery();
+            }
             tx.Commit();
-            SetSetting("content_version", ContentVersion.ToString());
+            SetSetting("content_version", ContentVersion);
         }
     }
 

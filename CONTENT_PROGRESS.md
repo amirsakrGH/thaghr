@@ -2,7 +2,7 @@
 
 Long stories live in `Content/prophets/*.md` and `Content/seerah/*.md` (format explained in `ContentFiles.cs`).
 When a prophet's file exists, it **replaces** the old short version in the app. Until then the old short version is shown, so nothing is ever missing.
-The Seerah switches to the new chapters only when **all 20** exist (so the section is never half old, half new).
+The Seerah switches to the new chapters only when **all 20** exist (so the section is never half old, half new). **All 20 now exist, so the app shows the new Seerah.** The 8 short «مواقف وأخلاق نبوية» items are kept as an extra group at the end.
 
 Word counts are Arabic words, without the header. Arabic needs fewer words than English for the same content (about 1 Arabic word for 1.3 English words), so 2,500 Arabic words is roughly 12–15 minutes of careful reading.
 
@@ -55,11 +55,11 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 13 | أحد | ✅ written |
 | 14 | الخندق | ✅ written |
 | 15 | الحديبية | ✅ written |
-| 16 | خيبر | ⏳ |
-| 17 | فتح مكة | ⏳ |
-| 18 | حنين وتبوك | ⏳ |
-| 19 | حجة الوداع | ⏳ |
-| 20 | الوفاة | ⏳ |
+| 16 | خيبر | ✅ written |
+| 17 | فتح مكة | ✅ written |
+| 18 | حنين وتبوك | ✅ written |
+| 19 | حجة الوداع | ✅ written |
+| 20 | الوفاة | ✅ written |
 
 ## Measured word counts
 
@@ -104,7 +104,12 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/seerah/09-aqaba.md | بيعتا العقبة | 1,052 | 7 | ~6 min |
 | Content/seerah/10-hijra.md | الهجرة | 1,339 | 8 | ~7 min |
 | Content/seerah/11-dawla.md | بناء الدولة في المدينة | 952 | 8 | ~5 min |
-| Content/seerah/12-badr.md | غزوة بدر الكبرى | 1,263 | 9 | ~7 min |
+| Content/seerah/12-badr.md | غزوة بدر الكبرى | 1,283 | 9 | ~7 min |
 | Content/seerah/13-uhud.md | غزوة أحد | 1,320 | 10 | ~7 min |
 | Content/seerah/14-khandaq.md | غزوة الخندق (الأحزاب) | 1,167 | 8 | ~6 min |
 | Content/seerah/15-hudaybiya.md | صلح الحديبية | 1,278 | 11 | ~7 min |
+| Content/seerah/16-khaybar.md | خيبر وعمرة القضاء | 1,078 | 9 | ~6 min |
+| Content/seerah/17-fath.md | فتح مكة | 1,331 | 11 | ~7 min |
+| Content/seerah/18-hunayn-tabuk.md | حنين وتبوك | 1,255 | 8 | ~7 min |
+| Content/seerah/19-wada.md | حجة الوداع | 979 | 8 | ~5 min |
+| Content/seerah/20-wafat.md | الوفاة | 1,517 | 9 | ~8 min |

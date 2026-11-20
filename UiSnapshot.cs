@@ -51,7 +51,7 @@ static class UiSnapshot
                 var pg = page;
                 yield return ($"settings-{pal.Key}-{pg}", () => { Theme.P = pal; Theme.Scale = 1f; var f = new SettingsForm(); f.ShowPage(pg); return f; });
             }
-            foreach (var sec in new[] { MainForm.Home, Database.Adhkar, Database.Prophets, MainForm.Tasbih })
+            foreach (var sec in new[] { MainForm.Home, Database.Adhkar, Database.Prophets, Database.Seerah, MainForm.Tasbih })
             {
                 var sc = sec;
                 yield return ($"main-{pal.Key}-{sc}", () => { Theme.P = pal; Theme.Scale = 1f; var f = new MainForm(null); f.ShowSection(sc); return f; });
@@ -64,8 +64,8 @@ static class UiSnapshot
             {
                 Theme.P = pp; Theme.Scale = 1f;
                 var f = new MainForm(null);
-                f.ShowSection(Database.Prophets);
-                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 3, false });
+                f.ShowSection(Database.Seerah);
+                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 12, false });
                 return f;
             });
         }

@@ -167,6 +167,27 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | S44 | seerah/15 | Advice to Abu Jandal «اصبر واحتسب…» (Ibn Hisham, Ahmad) | Reference | Reference |
 | S45 | seerah/15 | Al-Zuhri «فما فتح في الإسلام فتح قبله كان أعظم منه» | Wording from memory | Wording |
 
+## Seerah batch 4 — chapters 16–20
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| S46 | seerah/16 | Khaybar numbers: البخاري (371، 610، 2617، 2942، 3169، 3701، 4197، 4200، 4210، 4215–4220، 4230، 4231، 4428) ومسلم (1365، 1407، 1551، 1807، 1937، 2190، 2405–2407، 2502، 2503) | Numbers from memory | Numbers |
+| S47 | seerah/16 | «وأبي هارون وعمي موسى»: الترمذي (3892); Ibn Rawaha «بهذا قامت السماوات والأرض»: موطأ مالك | Reference/grading from memory | Reference and grading |
+| S48 | seerah/16 | «ما أدري بأيهما أنا أسر»: الحاكم والطبراني | Reference/grading | Reference and grading |
+| S49 | seerah/17 | «اذهبوا فأنتم الطلقاء» — marked as famous in sira with weakness in the chain; general amnesty stated as certain | Grading summary | Wording |
+| S50 | seerah/17 | Entering Makkah with bowed head (sira); key of the Ka'ba «خذوها خالدة تالدة» (الطبراني/ابن كثير) | Reference | Reference |
+| S51 | seerah/17 | Conquest numbers: البخاري (3007، 4274، 4280، 4281، 4287، 4288، 4290، 4294، 4970) ومسلم (794، 1780، 1781، 2494) | Numbers from memory | Numbers |
+| S52 | seerah/17 | The banner taken from Sa'd ibn Ubada given to Qays (or al-Zubayr) — attributed to sira | — | — |
+| S53 | seerah/18 | Hunayn/Tabuk numbers: البخاري (1415، 2864، 2930، 4315، 4317، 4330، 4331، 4334، 4418، 4419، 4425، 4668) ومسلم (1059، 1061، 1775، 1776، 2769، 2980); الترمذي (3675، 3701، 3942)؛ أبو داود (1678) | Numbers from memory | Numbers |
+| S54 | seerah/18 | Size of the Tabuk army (~30,000) and Uthman «ثلث الجيش تقريباً» | Sira estimates | — |
+| S55 | seerah/19 | Equality sermon «لا فضل لعربي…»: مسند أحمد (23489), صححه الألباني | Number from memory | Number and grading |
+| S56 | seerah/19 | Umar weeping at المائدة 3 «ليس بعد الكمال إلا النقصان» (الطبري/ابن كثير) | Grading | Reference |
+| S57 | seerah/19 | Hajj numbers: مسلم (1218، 1297، 1306، 1347، 1679، 3017) والبخاري (45، 67، 83، 369، 1622، 1736، 1739، 1741، 4363، 4606) | Numbers from memory | Numbers |
+| S58 | seerah/20 | «الصلاة وما ملكت أيمانكم»: ابن ماجه (1625)، أبو داود (5156)؛ the seven dinars: أحمد (24222) | Numbers from memory | Numbers |
+| S59 | seerah/20 | «رضيه لديننا أفلا نرضاه لدنيانا» (طبقات ابن سعد) | Reference | Reference |
+| S60 | seerah/20 | Anas «أضاء منها كل شيء… أظلم»: الترمذي (3618); burial where prophets die: الترمذي (1018) «فيه كلام» | Numbers and grading from memory | Numbers and grading |
+| S61 | seerah/20 | Final illness numbers: البخاري (198، 466، 664، 679، 680، 687، 713، 1241، 1242، 2044، 2739، 2916، 3093، 3536، 3623، 3624، 3654، 3667، 3668، 3799، 4042، 4437، 4448، 4449، 4452–4454، 4462، 4463، 4998، 5648، 5666، 6509، 6727) ومسلم (418، 419، 531، 1637، 1757، 2296، 2349، 2382، 2444، 2450، 2510، 2571، 2877) | Numbers from memory | Numbers |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
