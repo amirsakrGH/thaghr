@@ -26,10 +26,10 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 14 | موسى | ✅ done | | | 4 |
 | 15 | هارون | ✅ done | | | 4 |
 | 16 | ذو الكفل | ✅ done (short on purpose) | | | 4 |
-| 17 | داود | ⏳ batch 5 | | | |
-| 18 | سليمان | ⏳ batch 5 | | | |
-| 19 | إلياس | ⏳ batch 5 | | | |
-| 20 | اليسع | ⏳ batch 5 (short) | | | |
+| 17 | داود | ✅ done | | | 5 |
+| 18 | سليمان | ✅ done | | | 5 |
+| 19 | إلياس | ✅ done (short on purpose) | | | 5 |
+| 20 | اليسع | ✅ done (short on purpose) | | | 5 |
 | 21 | يونس | ⏳ batch 6 | | | |
 | 22 | زكريا | ⏳ batch 6 | | | |
 | 23 | يحيى | ⏳ batch 6 | | | |
@@ -85,3 +85,7 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/14-musa.md | موسى | 2,881 | 17 | ~16 min |
 | Content/prophets/15-harun.md | هارون | 792 | 7 | ~4 min |
 | Content/prophets/16-dhulkifl.md | ذو الكفل | 433 | 6 | ~2 min |
+| Content/prophets/17-dawud.md | داود | 1,070 | 9 | ~6 min |
+| Content/prophets/18-sulayman.md | سليمان | 1,343 | 10 | ~7 min |
+| Content/prophets/19-ilyas.md | إلياس | 484 | 7 | ~3 min |
+| Content/prophets/20-alyasa.md | اليسع | 265 | 5 | ~1 min |

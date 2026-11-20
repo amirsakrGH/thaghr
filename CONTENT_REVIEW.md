@@ -75,6 +75,18 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 41 | 15-harun.md | Hadith of the «منزلة»: البخاري (4416) ومسلم (2404) | Numbers from memory | Numbers |
 | 42 | 16-dhulkifl.md | The «الكفل» hadith: الترمذي (2496), with the note that most scholars say he isn't Dhul-Kifl | Number and grading from memory | Number and grading |
 
+## Batch 5 — داود، سليمان، إلياس، اليسع
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 43 | 17-dawud.md | Mizmar hadith: البخاري (5048) ومسلم (793); «خفف على داود القرآن»: البخاري (3417); eating from his own work: البخاري (2072); Dawud's fasting/prayer: البخاري (1131، 3420) ومسلم (1159) | Numbers from memory | Numbers |
+| 44 | 17-dawud.md | The view that Dawud's istighfar was for judging before hearing the second party (the Uriah story rejected as Isra'iliyyat) | Interpretation | That it's presented fairly |
+| 45 | 18-sulayman.md | The two women: البخاري (3427) ومسلم (1720); the ifrit: البخاري (461) ومسلم (541); «إن شاء الله»: البخاري (3424، 6639) ومسلم (1654) | Numbers from memory | Numbers |
+| 46 | 18-sulayman.md | Building Bayt al-Maqdis and the three requests: النسائي (693) وابن ماجه (1408), صححه الألباني | Numbers from memory | Numbers and grading |
+| 47 | 18-sulayman.md | Linking Sad 34 («جسداً») to the hadith of the wives | One opinion among mufassirun (presented as such) | Wording |
+| 48 | 19-ilyas.md | The two readings «إل ياسين» / «آل ياسين» | Qira'at detail | That both are mutawatir |
+| 49 | 19-ilyas.md | That al-Bukhari, Ibn Taymiyya and Ibn Kathir held that al-Khidr died | Attribution from memory | Attribution |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
