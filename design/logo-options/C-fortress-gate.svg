@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Option C (recommended): a gold 8-point star with a pointed-arch gate (باب الثغر) cut through it, and a small lamp inside -->
+  <rect width="256" height="256" rx="56" fill="#14181A"/>
+  <g fill="#C9A961">
+    <rect x="54" y="54" width="148" height="148"/>
+    <rect x="54" y="54" width="148" height="148" transform="rotate(45 128 128)"/>
+  </g>
+  <!-- the gate: straight sides, pointed arch on top -->
+  <path d="M100 196 V124 C100 104 112 90 128 74 C144 90 156 104 156 124 V196 Z" fill="#14181A"/>
+  <!-- olive threshold + lamp -->
+  <rect x="92" y="190" width="72" height="8" rx="3" fill="#7E9A6E"/>
+  <circle cx="128" cy="134" r="9" fill="#C9A961"/>
+</svg>

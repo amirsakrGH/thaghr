@@ -12,6 +12,9 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
+#if DEBUG
+        if (args.Length == 2 && args[0] == "--make-icon") { Logo.Export(args[1]); return; }
+#endif
         // نسخة واحدة فقط: التشغيل الثاني يُظهر نافذة النسخة الأولى ثم يخرج
         using var mutex = new Mutex(true, MutexName, out bool createdNew);
         if (!createdNew)

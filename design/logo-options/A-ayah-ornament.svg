@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Option A: the ۝ end-of-ayah ornament, drawn as geometry (no font needed) -->
+  <rect width="256" height="256" rx="56" fill="#14181A"/>
+  <g fill="none" stroke="#C9A961">
+    <circle cx="128" cy="128" r="78" stroke-width="12"/>
+    <circle cx="128" cy="128" r="58" stroke-width="4"/>
+  </g>
+  <g fill="#C9A961">
+    <!-- 8 small petals around the ring -->
+    <circle cx="128" cy="34" r="10"/><circle cx="128" cy="222" r="10"/>
+    <circle cx="34" cy="128" r="10"/><circle cx="222" cy="128" r="10"/>
+    <circle cx="61.5" cy="61.5" r="10"/><circle cx="194.5" cy="61.5" r="10"/>
+    <circle cx="61.5" cy="194.5" r="10"/><circle cx="194.5" cy="194.5" r="10"/>
+    <circle cx="128" cy="128" r="16"/>
+  </g>
+</svg>
