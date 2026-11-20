@@ -1,6 +1,7 @@
-# REVIEW REPORT — الجندى بطوط (ثغر)
+# REVIEW REPORT — ثغر (Thaghr) v2.0.0
 
-Date: 2026-11-20 · Reviewer: Claude · Every phase has its own git commit (`git log` shows the history).
+Date: 2026-11-20 · Reviewer: Claude · Every phase has its own git commit (run `git log --oneline` to see them).
+Formerly «الجندى بطوط». This report replaces the v1.0.0 report; security items that were already fixed in v1 are kept in §2 for the record.
 
 ---
 
@@ -8,226 +9,266 @@ Date: 2026-11-20 · Reviewer: Claude · Every phase has its own git commit (`git
 
 | Item | Finding |
 |---|---|
-| UI framework | **WinForms** (most screens are custom-drawn with `TextRenderer`/GDI+) |
-| Language / target | C# 14, **.NET 10 LTS** (`net10.0-windows`). Was .NET 8. See §2.3 for why it changed |
-| Entry point | `Program.cs` → `TrayContext` (tray icon, timer) → `MainForm` (opened on demand) |
-| Output | `Thaghr.exe` (the internal app name is **ثغر**) |
-| Packages | `Microsoft.Data.Sqlite` **11.0.0** (used: all data access). Was 8.0.10 with a vulnerable native SQLite. No other packages |
-| Content | **Compiled into the EXE** as C# data (`SeedData`, `DuaData`, `ProphetsData`, `NarrativeA–D`, `BattlesData`, `SeerahData`, `CompanionData`). On first run (or when `ContentVersion` changes) it is copied into a local SQLite file |
-| User data | `%APPDATA%\GundiBatout\gundi.db`: settings, reading progress, favorites. Per-user and writable; nothing is written to Program Files |
-| Tray/timer | `NotifyIcon` + a `System.Windows.Forms.Timer` (interval from settings, 1–240 min, default 10) |
-| Notifications | Custom `ToastForm`: a borderless, no-focus-steal popup in the bottom-right corner that fades out after ~5 s. **Silent.** It does not use Windows toast APIs, so no AppUserModelID is *required* (we still set one, see §5) |
+| UI framework | **WinForms**. Most screens are custom-drawn (`TextRenderer` / GDI+) |
+| Language / target | C# 14, **.NET 10 LTS** (`net10.0-windows`), supported until Nov 2028 |
+| Entry point | `Program.cs` → `TrayContext` (tray icon, timers) → `MainForm` (opened on demand) |
+| Output | `Thaghr.exe`, AppUserModelID `Thaghr.App`, product name «ثغر» |
+| Packages | `Microsoft.Data.Sqlite` **11.0.0** (used for all data access). Tests only: xunit 2.9.3, Microsoft.NET.Test.Sdk 17.14.1. `dotnet list package --vulnerable`: **none** |
+| Content | **Compiled into the EXE**: short items as C# data (`SeedData`, `DuaData`, …) and long stories as Markdown in `Content/**.md` (embedded resources). On first run, or when `ContentVersion` changes, they are copied into the local SQLite file |
+| User data | `%LOCALAPPDATA%\Thaghr\thaghr.db`: settings, reading progress, favorites, tasbeeh log. The old `%APPDATA%\GundiBatout\gundi.db` is **copied over automatically** on first start (the old file is kept as a backup) |
+| Tray / timers | `NotifyIcon` + **two** `WinForms.Timer`s: (1) periodic reminder every N min; (2) one-shot "next event" timer set exactly to the next adhan / pre-adhan / timed adhkar / Friday reminder. Nothing wakes up in between |
+| Notifications | Custom `ToastForm`: borderless, no focus stealing, ~5 s, optional sound, click can open a section (e.g. morning adhkar) |
 
-**Main files**
+### Main files
 
 | File | Role |
 |---|---|
-| `Program.cs` | Single instance, crash logging, startup |
-| `TrayContext.cs` | Tray icon, menu, reminder timer, pause 1 h |
-| `MainForm.cs` | Main window: sidebar, tabs, search |
-| `ContentView.cs`, `StoryGrid.cs`, `StoryReader.cs`, `ScrollCanvas.cs`, `TasbihPanel.cs` | Custom-drawn views (cards, story index, reader, tasbeeh) |
-| `ToastForm.cs` | The reminder popup |
-| `Settings.cs`, `SettingsForm.cs` | Settings model + window |
-| `Database.cs` | SQLite access and diacritic-insensitive search |
-| `Theme.cs` | **All colors**, the embedded font, the icon |
-| `*Data.cs`, `Narrative*.cs`, `SeedExtra.cs` | Religious/historical content |
+| `Program.cs` | Single instance, crash logging, startup, DEBUG-only dev tools (`--snap`, `--make-icon`) |
+| `TrayContext.cs` | Tray icon + themed menu, reminder timer, event scheduler (prayer, adhkar, Friday), quiet hours, pause |
+| `MainForm.cs` | Main window: sidebar, header, search, keyboard shortcuts, focus mode |
+| `HomeView.cs` | «اليوم» home screen: Hijri date, prayer times, ذكر اليوم، قصة اليوم، continue reading, tasbeeh |
+| `ContentView.cs` | Adhkar / du'a / favorites / search cards |
+| `StoryGrid.cs` / `StoryReader.cs` | Story index (reading time, completion bar) / long-form reader (chapters, line spacing, position) |
+| `TasbihPanel.cs` | Tasbeeh: daily goal, streak, 7-day history |
+| `SettingsForm.cs` | New Settings window (6 sections) |
+| `Controls.cs` | Shared themed controls: toggle, segmented buttons, slider, combo, buttons, nav items, theme cards, settings cards |
+| `Palettes.cs` / `Theme.cs` | The 4 themes (the **only** place with color values) / fonts and drawing helpers |
+| `Logo.cs` | The logo drawn in code (icon, installer images and About page all come from here) |
+| `ArabicText.cs` | Diacritics removal, search normalization, reading time, Arabic digits |
+| `PrayerTimes.cs` / `Hijri.cs` | Offline prayer-time astronomy + 54 cities / Umm al-Qura Hijri date |
+| `Database.cs` / `Settings.cs` | SQLite access, backup/restore / all settings |
+| `ContentFiles.cs` + `Content/` | Loader + the long Markdown stories |
+| `tests/Thaghr.Tests` | 19 unit tests |
 
-**Measured performance** (this PC, Windows 11, final x64 build)
+### Measured performance (this PC, Windows 11, x64 release build)
 
-| Metric | Value |
-|---|---|
-| Startup to visible window | **~0.6 s** (0.8 s on the first run) |
-| RAM, running in tray only | **9 MB** working set, 13 MB private |
-| RAM, main window open | **~56 MB** |
-| CPU while idle | ~0% (only a timer tick every N minutes) |
+| Metric | v1.0.0 | **v2.0.0** |
+|---|---|---|
+| Startup to visible window | ~0.6 s | **~0.3 s** |
+| RAM, tray only | 9 MB | **9.5 MB** working set (13.9 MB private) |
+| RAM, main window open | ~56 MB | **~63 MB** |
+| CPU while idle (10 s sample) | ~0% | **0.000 s CPU time** |
+
+The extra ~7 MB with the window open comes from the second embedded font (Amiri) and the home screen. In tray-only mode nothing changed.
 
 ---
 
 ## 2. Security & reliability (Phase 2)
 
-### 2.1 Checklist
-
 | Check | Result |
 |---|---|
-| SQL uses parameters | **OK.** Every query uses `$param`; no user text is ever concatenated into SQL |
-| Connections/readers disposed | **OK.** `using` everywhere |
-| Content read-only, user data separate & writable | **OK (different design).** Content lives *inside the EXE*, so it can't be edited or deleted. User data is in `%APPDATA%\GundiBatout` (not `%LOCALAPPDATA%\AlGendyBatout` as the brief suggested; see Decisions #2) |
-| Missing/corrupt settings → defaults, no crash | **Fixed.** Missing keys already fell back to defaults. A corrupt DB file used to crash the app; now it's renamed `gundi.db.corrupt` and rebuilt. *Tested by writing random bytes into the DB.* |
-| DB exists on startup / friendly error | **Fixed.** If the DB still can't be opened, the user sees a short Arabic message (no stack trace) |
-| No secrets / personal paths | **OK.** None found; all paths come from `Environment.GetFolderPath` / `Application.ExecutablePath` |
-| No `Process.Start`, eval, `BinaryFormatter` | **OK.** None in the codebase |
-| Global exception handlers | **Fixed.** `Application.ThreadException`, `AppDomain.UnhandledException` and `TaskScheduler.UnobservedTaskException` now write to `%APPDATA%\GundiBatout\error.log` |
-| Log size limit | **Fixed.** At 1 MB the log rotates to `error.log.old` (max ~2 MB on disk) |
-| Single instance | **Fixed.** A named Mutex already existed, but a 2nd launch silently did nothing. Now it signals the first copy, which **shows its window**. *Tested: same process ID.* |
-| Timers & tray disposed, no ghost icon | **Fixed.** Exit and Windows shutdown/log-off now hide and dispose the tray icon and timer. (A forced kill from Task Manager can still leave a ghost until you hover it. Windows limitation.) |
-| Vulnerable packages | **Fixed.** `SQLitePCLRaw.lib.e_sqlite3 2.1.6` had a **High** advisory (GHSA-2m69-gcr7-jv3q). Now on SQLite 3.53 via `Microsoft.Data.Sqlite 11.0.0`. `dotnet list package --vulnerable` reports **none** |
-| Run at startup | **OK + Fixed.** Opt-in, `HKCU\...\Run` (no admin). The app now *reads* the real registry value, so the installer checkbox and the Settings checkbox always agree. The uninstaller removes it |
+| SQL uses parameters | **OK.** All user values go through `$param`. The only built SQL strings use fixed table/column names from constant arrays (backup/restore, reminder categories) and say so in a comment |
+| Connections / readers disposed | **OK.** `using` everywhere |
+| Content read-only; user data separate | **OK.** Content is inside the EXE (it can't be edited or deleted). User data is in `%LOCALAPPDATA%\Thaghr\`, never in Program Files |
+| Missing / corrupt data file | **OK** (fixed in v1). A corrupt DB is renamed `thaghr.db.corrupt` and rebuilt; settings fall back to defaults |
+| Content check at startup | **OK.** If the DB can't be created, the user gets a short Arabic message (no stack trace) |
+| No secrets / personal paths | **OK.** Paths come from `Environment.GetFolderPath` / `Application.ExecutablePath` |
+| No `Process.Start`, eval, `BinaryFormatter` | **OK.** None. Backup uses `System.Text.Json` |
+| **Backup import (new)** | **OK.** It checks the file size (≤ 20 MB) and the `app: "Thaghr"` marker, accepts only known tables and columns, and runs in one transaction, so a bad file changes nothing |
+| Global exception handlers | **OK.** UI, AppDomain and Task exceptions go to `%LOCALAPPDATA%\Thaghr\error.log` |
+| Log size limit | **OK.** It rotates at 1 MB (`error.log.old`) |
+| Single instance | **OK.** A named Mutex `Thaghr_SingleInstance`; a second launch shows the running window. The installer also knows the old mutex name |
+| Timers disposed, no ghost tray icon | **OK.** Both timers, the tray icon and the `SystemEvents` handlers are released on exit and at Windows shutdown |
+| Vulnerable packages | **OK.** None (`dotnet list package --vulnerable --include-transitive`) |
+| Run at startup | **OK.** Opt-in, `HKCU\…\Run\Thaghr` (no admin). The old `GundiBatout` value is **converted** automatically and removed by the uninstaller |
 
-### 2.2 Findings table
+### Findings table (v1 + v2)
 
 | # | Issue | Severity | Fixed? | Where |
 |---|---|---|---|---|
-| 1 | Vulnerable native SQLite (e_sqlite3 2.1.6) | High | ✅ | `GundiBatout.csproj` |
-| 2 | .NET 8 reached end of support (10 Nov 2026): no more security patches | High | ✅ moved to .NET 10 LTS | `GundiBatout.csproj` |
-| 3 | Corrupt DB crashes app on every start | Medium | ✅ | `Database.cs` `TryInit` |
-| 4 | No crash handlers; unhandled errors showed .NET dialog with stack trace | Medium | ✅ | `Program.cs` |
-| 5 | 2nd launch does nothing (looks broken) | Low | ✅ | `Program.cs` |
-| 6 | Tray icon/timer not disposed on Windows shutdown | Low | ✅ | `TrayContext.cs` `Cleanup` |
-| 7 | `Icon.FromHandle(GetHicon())` leaked a GDI handle on each window open | Low | ✅ icon now loaded from embedded `.ico` | `Theme.cs` |
-| 8 | Startup checkbox could disagree with the registry | Low | ✅ | `Settings.cs` |
-
-### 2.3 Why .NET 10 (trade-offs)
-- **Pro:** .NET 8 support ended on 10 Nov 2026; .NET 10 is LTS until Nov 2028. The SQLite security fix needs it. No code changes were needed except 3 designer attributes.
-- **Con:** The build machine needs the .NET 10 SDK (already installed here). End users need **nothing**: the runtime is inside the EXE.
-- Windows 10 1809+ and Windows 11 are still supported.
+| 1 | Vulnerable native SQLite (e_sqlite3 2.1.6) | High | ✅ v1 | `Thaghr.csproj` |
+| 2 | .NET 8 out of support | High | ✅ v1, .NET 10 | `Thaghr.csproj` |
+| 3 | Corrupt DB crashed the app on every start | Medium | ✅ v1 | `Database.cs` `TryInit` |
+| 4 | No crash handlers | Medium | ✅ v1 | `Program.cs` |
+| 5 | Second launch did nothing | Low | ✅ v1 | `Program.cs` |
+| 6 | Tray icon / timer not disposed on shutdown | Low | ✅ v1 + v2 (new timer and events too) | `TrayContext.cs` `Cleanup` |
+| 7 | GDI handle leak on icon | Low | ✅ v1 | `Theme.cs` |
+| 8 | **Disposing the shared WinForms default font** (found while building v2: a pattern like `Font?.Dispose()` before setting a new font disposes the *global* default font the first time, and every later control crashes with "Parameter is not valid") | Medium | ✅ v2: only fonts we created are disposed | `SettingsForm.cs`, `TrayContext.cs` |
+| 9 | Item IDs changed on every content update (AUTOINCREMENT), which would break favorites for adhkar | Low | ✅ v2: fixed IDs | `Database.cs` |
+| 10 | Long stories were loaded fully into memory with the index | Low (RAM) | ✅ v2: the index loads without text; a chapter's text loads only when opened | `Database.GetStories` / `GetBody` |
 
 ---
 
-## 3. Design, colors & fonts (Phase 3)
+## 3. Design (Phase 3)
 
-### 3.1 Colors
-The existing palette was already close to the suggested one and looked good, so I **kept it** instead of shifting every shade:
+### 3.1 The selection-highlight overlap bug
 
-| Role | Kept | Suggested |
-|---|---|---|
-| Background | `#0D1626` | `#0F1A2B` |
-| Cards | `#162238` | `#16243A` |
-| Green | `#4C6B4E` | `#4B6B4F` |
-| Gold | `#C9A961` | `#C9A961` |
-| Text | `#F0ECE0` | `#F2F2F0` |
+**Root cause (measured, not guessed).** I added a DEBUG-only tool (`Thaghr.exe --snap <folder>`). It renders every window to PNG and lists every pair of sibling controls whose rectangles overlap. On the old Settings window it found 6 overlaps, for example:
 
-**Before:** colors were mostly in `Theme.cs`, but ~12 hard-coded values were scattered in `MainForm`, `StoryReader`, `TasbihPanel`, `SettingsForm`.
-**After:** `Theme.cs` is the **only** place with color values (`OnGold`, `VerseBg`, `VerseText`, `GreenChip`, `Success`, `Navy` were added).
+```
+CheckBox«قصص الأنبياء» {X=318,Y=332,W=113,H=33} × CheckBox«البطولات الإسلامية» {X=188,Y=332,W=148,H=33}
+CheckBox«تفعيل خاصية «مقروء»…» {Y=230,H=33} × CheckBox«إظهار علامة «✓ مقروء»…» {Y=262,H=33}
+```
 
-**Contrast (WCAG AA ≥ 4.5:1)**: computed for every text/background pair:
-- Dark mode (default): all pass; lowest is gray text on cards at **6.2:1**.
-- Light mode **failed before**: gold headings **2.05:1**, gray text on sidebar **4.06:1**, "✓ مقروء" ~1.9:1.
-  **Now:** light-mode gold is a darker bronze `#785A1C` (**5.8:1**), gray `#586270` (**4.9:1**), success green `#346238` (**7.1:1**), and text on gold buttons is white in light mode (6.4:1).
+Every control was placed at **fixed pixel coordinates** (rows 32 px apart), but with the Cairo font each auto-sized checkbox is **33 px tall** and wider than the gap left for it. So the controls physically sat on top of each other. When you clicked one, its highlight and dotted focus box were drawn over the neighbor (in the old screenshot «قصص الأنبيـ» is cut off by the next checkbox). At 125%/150% Windows scaling it got worse: fonts grow with DPI, but the hard-coded coordinates didn't.
 
-**Button states:** all buttons are WinForms flat buttons, which already draw hover and pressed colors derived from their background, and gray out when disabled. Every button has these states.
+**Fix.**
+1. The Settings window was rebuilt with **auto-layout** (`TableLayoutPanel` rows inside cards): nothing has a hard-coded position, so rows grow with the font. A control wider than ~40% of the card automatically moves to its own line under its label.
+2. **One selection style** for everything selectable (nav items, segmented buttons, combo-box items, menus, tasbeeh chips, tabs): 8 px rounded corners, the accent color at ~14% opacity, a 3 px accent bar on the right edge (RTL), and **no change in size** (`Ui.DrawSelection`, `Controls.cs`).
+3. The **keyboard focus ring** is drawn *inside* each control, 2 px from its edge (`Ui.DrawFocus`), so it can never cover a neighbor.
 
-### 3.2 Typography & RTL
-- All windows and menus use `RightToLeft = Yes`; text draws with `TextFormatFlags.RightToLeft`. **OK**
-- Type scale already matches the brief: title 22, reader title 24, headings 16.5, body 13–14.5, adhkar body 13 (cards) and reader 14.5 × user zoom (0.8–1.8×, buttons in the reader).
-- Diacritics: checked in screenshots; not clipped. **OK**
-- Long text: reader column is capped at 800 px with smooth custom scrolling. **OK**
-- Quranic marks (۝ ۖ ۚ) aren't in Cairo; Windows automatically borrows them from a system font, so **no boxes**. See Decisions #4.
+**Verification.** `--snap` renders all 6 Settings pages × 4 themes, all 6 pages at a simulated 125% and 150% (all fonts scaled), plus the main window sections in all 4 themes. That's **55 images**, and the result was `no overlaps`.
 
-### 3.3 UX
+| Before | After |
+|---|---|
+| Absolute positions, checkboxes overlapping, dialog with Save/Cancel | Right-side section list, cards, toggles/segments/sliders, live apply + auto-save |
+
+⚠️ I couldn't switch this PC to a real 125%/150% DPI setting from inside the session. The simulation scales every font the same way Windows does, but please do a 2-minute check on a real 150% screen.
+
+### 3.2 Settings screen
+Sections, in order: **المظهر، التذكيرات، مواقيت الصلاة، القراءة، النظام، حول ثغر**.
+- Labels and a short grey description are on the right; controls are aligned in one column on the left; related options sit in cards with titles; the spacing scale is 4/8/12/16/24.
+- Toggles for on/off, segmented buttons for short choices, themed combo boxes for long lists, sliders with live values.
+- **Changes apply instantly and are saved automatically.** The theme or font size rebuilds the main window in place; everything else refreshes the current view.
+- «استعادة الإعدادات الافتراضية» asks for confirmation and does not touch progress, favorites or tasbeeh data.
+- Keyboard: Tab follows the visual order, Space/Enter activates, arrow keys move segments and sliders, Esc closes the window.
+- It is a normal (non-blocking) window, so you can keep it open next to the main window and watch changes happen.
+
+### 3.3 Four reading themes
+All colors are in **one file** (`Palettes.cs`). Derived colors (hover, selection, verse box, text on buttons) are computed from the 6 base colors, never hard-coded. There's no pure white or pure black background.
+
+**Changes to your values (both needed to pass WCAG AA):**
+1. رَقّ: gold `#8A6A2E` → **`#7F6128`**. The original was 4.34:1 on the background (below 4.5).
+2. ثغر: white text on the green accent button was only 3.1:1, so button text automatically uses the darker theme background (5.7:1). This rule applies to all themes: it picks white or the background, whichever contrasts more.
+3. Selected items always use the main text color (≥ 10:1), never gold. In the light themes gold on the selection tint was just below 4.5.
+
+**Contrast ratios (WCAG 2.x; AA needs ≥ 4.5, long text target ≥ 7):**
+
+| Theme | Text/Bg | Text/Card | SubText/Bg | SubText/Card | Gold/Bg | Gold/Card | Text/Selection | Button text/Accent | ✓ مقروء/Card |
+|---|---|---|---|---|---|---|---|---|---|
+| رَقّ (light, warm) | 13.0 | 14.0 | 5.2 | 5.7 | 5.0 | 5.4 | 11.6 | 5.8 | 5.7 |
+| سَكينة (light, cool) | 12.6 | 13.7 | 5.4 | 5.8 | 5.2 | 5.6 | 11.3 | 6.1 | 5.8 |
+| ليل (dark navy) | 14.6 | 13.1 | 8.3 | 7.4 | 7.8 | 6.9 | 10.1 | 7.8 | 8.5 |
+| **ثغر** (dark olive, default) | 13.7 | 12.3 | 7.2 | 6.5 | 7.9 | 7.2 | 10.0 | 5.7 | 8.7 |
+
+These are not just numbers in a report: `PaletteTests.EveryThemePassesWcagAA` checks **every pair on every background** (including sidebar, hover and verse box) each time the tests run.
+
+Theme switching restyles: windows, cards, scrollbars, selection, combo-box lists, tooltips/toasts, the tray menu and context menus (custom renderer), and dialogs drawn by the app. Standard Windows message boxes and file dialogs keep the Windows look (they can't be themed). Optional «اتباع سمة ويندوز» picks رَقّ or ثغر from the Windows setting.
+
+### 3.4 Typography, RTL and UX
+
 | Check | Result |
 |---|---|
-| Tray right-click menu in Arabic | **OK**: فتح ثغر / أرني تذكيراً الآن / إيقاف الإشعارات لمدة ساعة / الإعدادات / خروج |
-| Close window → tray | **OK.** The window is freed from memory, the app stays in the tray. **Added:** a one-time balloon hint explaining this |
-| Multi-size icon | **Fixed.** `Assets/app.ico` has 16/24/32/48/256 px (generated by `tools/make-icon.ps1`); it's also the EXE and installer icon |
-| High DPI | **OK**: `PerMonitorV2` was already set |
-| Quiet notifications | **OK**: silent, ~5 s, doesn't steal focus, pause 1 h |
-| Keyboard | **Improved**: Tab now reaches the sidebar sections and tab chips |
+| RTL everywhere | **OK** |
+| Type scale | Title 22 px, section 18, body 16, small 13, **adhkar 20**, long reading 18 px. Everything can be scaled 90–140% (interface) and 80–180% (reading) |
+| Line height | Cairo's natural line height is already ~1.9× the font size (taller than the 1.7 you asked for). «عادي» keeps that; «مضغوط / واسع / واسع جداً» = 0.9× / 1.2× / 1.4×. The reader wraps lines itself to make this possible |
+| Max line width | The reading column is ~34 em wide, about 70 Arabic characters per line, and follows the font size |
+| Diacritics not clipped | **OK.** Lines are drawn with `NoClipping` |
+| Long texts | Only visible lines are drawn; tested with 2,700-word stories |
+| Tray menu | فتح ثغر / أرني تذكيراً الآن / إيقاف التذكير مؤقتاً (ساعة) / الإعدادات / خروج; hovering the icon shows «الظهر بعد ٢٣ د» |
+| Close → tray with one-time hint | **OK.** It's now also a setting (turn it off and the close button exits) |
+| Per-Monitor V2 DPI | **OK** |
+| Logo | 3 options in `design/logo-options/` (SVG + `index.html` preview). **Chosen: C, a fortress gate inside an 8-point star.** It reads clearly at 16 px (A turns into a gear-like blob, and B's word «ثغر» becomes unreadable below 32 px). It has no living beings and no third-party fonts. `.ico` 16/24/32/48/256 with a simplified mark at ≤ 24 px, plus `Assets/logo.png` (512) and installer images |
 
 ---
 
-## 4. Bundled font (Phase 4)
-- `Assets/Fonts/Cairo-Regular.ttf`, `Cairo-Bold.ttf` + `OFL.txt`. Source: the official Cairo repo (`Gue3bara/Cairo`, SIL OFL 1.1). The repo only ships a *variable* font, which old Windows text APIs handle badly, so I made proper static Regular (400) and Bold (700) files from it with `fontTools`.
-- Embedded in the EXE as resources and loaded at startup into **both** GDI+ (`PrivateFontCollection`) and GDI (`AddFontMemResourceEx`). The GDI part matters: most of this app draws text with `TextRenderer`, which can't see GDI+-only fonts.
+## 4. Fonts (Phase 4)
+- `Assets/Fonts/`: **Cairo** Regular + Bold (static files made from the official variable font) and **Amiri** Regular + Bold (official google/fonts release), with `Cairo-OFL.txt` and `Amiri-OFL.txt`. Both fonts are SIL OFL 1.1, so bundling them is allowed. Dubai is **not** bundled.
+- Embedded in the EXE and loaded into both GDI+ and GDI (`AddFontMemResourceEx`); nothing is installed into Windows.
 - Fallback chain: Cairo → Segoe UI → Tahoma.
-- Dubai is **not** bundled (license).
-- **Verified:** Cairo is *not installed* on this PC and the app still renders in Cairo (screenshots taken of both the dev build and the installed build).
+- **Amiri is used for Quranic verses everywhere** (it has the ۝ ۖ ۚ marks that Cairo lacks). This fixes v1 decision #4: the end-of-ayah circles in the Mu'awwidhat now render properly. It's also selectable as the reading font.
+- Verified: neither Cairo nor Amiri is installed on this PC, and both render.
 
 ---
 
 ## 5. Offline guarantee (Phase 5)
-- Searched all code for `http`, `HttpClient`, `WebClient`, `WebRequest`, `Socket`, `Dns`, `www.`, `.com`: **zero results**. The only URL was in the old `build.bat` (a download hint), which has been removed.
-- Fonts, icon, content and SQLite engine are all inside the EXE.
-
-**Test results**
+- Code search for `http`, `HttpClient`, `WebClient`, `WebRequest`, `Socket`, `Dns`: **no network code**. The only URLs are inside the OFL license text files.
+- Prayer times, Hijri date, fonts, icon, logo and content are all computed or embedded locally.
+- The prayer-time reference values were fetched **during development only** (to write the unit tests). The app never goes online.
 
 | Test | Result |
 |---|---|
-| App start, tray mode, window open | ✅ |
-| All sections render (adhkar shown in screenshots) | ✅ |
-| Database rebuilt from scratch with no files besides the EXE (corrupt-DB test) | ✅ content is 100% local |
-| Installed build runs with no .NET and no Cairo on the PC | ✅ |
-| **Not done:** run with the network cable unplugged on a clean VM | ⚠️ I couldn't disconnect this PC or use Windows Sandbox (Windows Home has no Sandbox). The code has no network code at all, so this is low risk. See §6.3 for how to do it yourself |
+| App start, tray, window, all sections, themes, settings (55 rendered screenshots) | ✅ |
+| Content DB rebuilt with nothing but the EXE | ✅ |
+| Installed build runs without .NET, Cairo or Amiri installed | ✅ |
+| **Not done:** network cable unplugged on a clean VM | ⚠️ This PC is Windows Home (no Windows Sandbox) and I can't disconnect it. The risk is low because there is no network code at all. See §7.3 to do it yourself |
+
+### Prayer-time accuracy
+
+Reference: api.aladhan.com (Egyptian General Authority method for Cairo/Alexandria, Umm al-Qura for Makkah). Rule: every one of the 6 times must be within **±1 minute**. **36 / 36 pass** (unit test `MatchesReferenceWithinOneMinute`).
+
+| City | Date | Reference (Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha) | Result |
+|---|---|---|---|
+| Cairo | 21 Jun 2026 (summer time, UTC+3) | 04:08 · 05:54 · 12:57 · 16:32 · 19:59 · 21:33 | ✅ all within 1 min |
+| Cairo | 21 Dec 2026 | 05:14 · 06:47 · 11:53 · 14:41 · 16:59 · 18:23 | ✅ |
+| Alexandria | 21 Jun 2026 | 04:08 · 05:57 · 13:02 · 16:41 · 20:07 · 21:43 | ✅ |
+| Alexandria | 21 Dec 2026 | 05:21 · 06:55 · 11:58 · 14:44 · 17:02 · 18:26 | ✅ |
+| Makkah | 21 Jun 2026 | 04:11 · 05:39 · 12:22 · 15:42 · 19:06 · 20:36 | ✅ |
+| Makkah | 21 Dec 2026 | 05:32 · 06:54 · 12:19 · 15:23 · 17:44 · 19:14 | ✅ |
+
+Summer time (DST) is taken from Windows' own time-zone database, so Egypt's DST rules update with Windows Update. Umm al-Qura Isha is 90 min after Maghrib; in Ramadan Saudi Arabia officially uses 120 min, which the app does **not** switch automatically (use the manual +30 Isha adjustment during Ramadan).
 
 ---
 
-## 6. Build & installer (Phase 6)
+## 6. Features implemented (Phase 8)
 
-### 6.1 Output
+| # | Feature | Where | Notes |
+|---|---|---|---|
+| 1 | ذكر اليوم / قصة اليوم | Home «اليوم» | Same all day (picked by date). Story of the day alternates prophets / Seerah |
+| 2 | Hijri date, ±1 day | Home, Settings → مواقيت | .NET `UmAlQuraCalendar`, Arabic month names |
+| 3 | Favorites | Adhkar/du'a cards (right-click), stories (☆ in reader / right-click in index), section «المفضلة» | Verses inside stories: bookmark the story chapter instead (see Suggestions) |
+| 4 | Arabic search | Header, Ctrl+F | Ignores diacritics and tatweel; أ إ آ ٱ = ا، ة = ه، ى = ي |
+| 5 | Quiet hours + pause 1 h | Settings → التذكيرات; tray menu | Can span midnight; silences **all** notifications |
+| 6 | Font size, live preview | Settings → المظهر; A+/A− in the reader | Interface 90–140%, reading 80–180% |
+| 6b | Show/hide diacritics | Settings → القراءة; «التشكيل» button in the reader | Text in the DB is never changed. Verses keep diacritics unless «إخفاء التشكيل من الآيات أيضاً» is on. Applies to cards, stories, search, toasts. Copy always copies the full text |
+| 7 | Shortcuts | — | Ctrl+F search, Ctrl+, settings, F11 focus mode, Esc (exit focus → clear search → close story), Ctrl+1…8 sections, Space (tasbeeh count / page down in reader) |
+| 8 | Tasbeeh | Section «السبحة» | 6 dhikrs, goal 33/100/1000/custom, today, streak, 7-day bars; saved every 10 counts and on close |
+| 9 | Timed adhkar | Scheduler | Fajr + 20 min / Asr + 15 min, or fixed times when prayer times are off; clicking the toast opens the right tab |
+| 10 | Friday reminders | Scheduler | الكهف 9:00, الصلاة على النبي ﷺ 11:00, ساعة الإجابة 45 min before Maghrib (hadith references in CONTENT_REVIEW A1–A3) |
+| 11 | Reading progress | Index cards + reader | Position saved 1.5 s after scrolling stops and when leaving; completion % bar; «أكمل من حيث توقفت» in the index header and on Home |
+| 12 | Backup / restore | Settings → النظام | One `*.thaghr.json` file: settings, favorites, progress, reading positions, tasbeeh log |
+| 13 | Offline prayer times | Settings → مواقيت; Home; tray tooltip | 27 Egyptian cities + 27 Arab cities + manual lat/lon/UTC offset; 5 methods; Shafi'i/Hanafi Asr; ±30 min per prayer; pre-adhan 5–30 min + at-adhan toast |
+| 14 | Offline audio | **Not implemented, needs your decision** | See §8 |
+
+Also added: «وضع التركيز» (distraction-free reading), a chapter index (☰ الفصول) with minutes per chapter, a reading progress bar, and a choice of reading font.
+
+---
+
+## 7. Build & installer (Phase 6)
+
+### 7.1 Output (v2.0.0)
+
 | File | Size |
 |---|---|
-| `installer/Output/AlGendyBatout_Setup_v1.0.0.exe` (x64, **share this one**) | **33.4 MB** |
-| `installer/Output/AlGendyBatout_Setup_v1.0.0_x86.exe` (old 32-bit PCs) | 30.5 MB |
-| `publish/x64/Thaghr.exe` (portable, no install needed) | 105 MB |
-| `publish/x86/Thaghr.exe` | 99 MB |
+| `installer/Output/Thaghr_Setup_v2.0.0.exe` (x64, **share this one**) | see the final line printed by `build.ps1` (≈ 34 MB) |
+| `installer/Output/Thaghr_Setup_v2.0.0_x86.exe` (old 32-bit PCs) | ≈ 31 MB |
+| `publish/x64/Thaghr.exe` (portable, no install) | ≈ 107 MB |
 
-**Changed from the brief:** I removed `EnableCompressionInSingleFile`. With it, the app used **126 MB** of RAM with the window open (the runtime gets unpacked into memory). Without it, **57 MB**. The installer compresses anyway, so the download actually got *smaller* (43.5 → 33.4 MB).
+Compression in single-file mode stays off, because it doubles RAM. The installer compresses with LZMA2 anyway.
 
-### 6.2 Installer features (`installer/AlGendyBatout.iss`, Inno Setup 6)
-- Per-user install to `%LOCALAPPDATA%\Programs\AlGendyBatout`, **no admin** needed; the first dialog offers "install for all users".
-- Arabic UI (+ English), app icon, version, publisher, About page (`installer/About.txt`).
-- Start-menu shortcut + optional desktop shortcut, both with AppUserModelID `AmirSakr.AlGendyBatout` (the app sets the same ID so taskbar pins don't duplicate).
-- Optional "تشغيل مع بدء الويندوز" checkbox.
-- Closes the running app before install/uninstall.
-- Uninstall: removes the files, shortcuts and startup entry, then **asks** whether to keep your settings/progress.
+### 7.2 Installer (`installer/Thaghr.iss`)
+- Per-user install to `%LOCALAPPDATA%\Programs\Thaghr`, **no admin** (the first dialog offers «all users»).
+- Same Inno `AppId` as the old build, so it **upgrades «الجندى بطوط» in place**: it removes the old program folder and the old shortcuts, while user data is migrated by the app.
+- Start menu + optional desktop shortcut with AppUserModelID `Thaghr.App`; optional «تشغيل مع بدء الويندوز».
+- Arabic + English UI, new icon and wizard image, About page.
+- Uninstall removes files, shortcuts and both old and new startup entries, then **asks** whether to keep your data.
 
-**Tested on this PC:** silent install → files, shortcut and registry correct → app launches and runs → uninstall removes files, shortcut and startup entry, keeps data. ✅
-
-### 6.3 How to rebuild (one command)
+### 7.3 Rebuild (one command)
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
-It cleans, publishes x64 + x86, compiles both installers, and prints the paths and sizes. Requirements (build PC only): .NET 10 SDK, Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
-To change the version, edit `<Version>` in `GundiBatout.csproj`.
+Build PC only: .NET 10 SDK + Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Version: `<Version>` in `Thaghr.csproj`. Tests: `dotnet test tests/Thaghr.Tests`.
 
-**How to do the full offline test yourself:** copy the setup EXE to a USB stick → on another PC, turn on Airplane mode → install → open every section, the tasbeeh, search, settings, "أرني تذكيراً الآن" → uninstall.
+**Offline test you can do:** copy the setup EXE to a USB stick → another PC → Airplane mode → install → open every section, switch all 4 themes, turn on prayer times, «أرني تذكيراً الآن», backup/restore → uninstall.
 
-### 6.4 SmartScreen ("Windows protected your PC")
-The installer isn't code-signed, so Windows may warn people the first time. Tell users: click **More info → Run anyway**. It's safe; Windows shows this for any new unsigned app.
-To remove the warning you need a code-signing certificate:
-- **Microsoft Trusted Signing** (Azure): ~**$10/month**. The cheapest legitimate option today; needs identity verification.
-- Classic OV certificate (Sectigo, DigiCert, …): ~**$200–400/year**, plus a hardware token.
-- Even when signed, SmartScreen may warn until the app builds a download "reputation".
+**SmartScreen:** unsigned EXEs may show "Windows protected your PC". Click **More info → Run anyway**. Code signing options: Microsoft Trusted Signing ~**$10/month** (cheapest; needs identity verification) or an OV certificate ~$200–400/year. A new certificate still needs some download "reputation" before the warning disappears.
 
 ---
 
-## 7. Content accuracy (Phase 7)
+## 8. Content (Phase 7)
+Status, word counts and per-story reading times: **`CONTENT_PROGRESS.md`**. Items to verify: **`CONTENT_REVIEW.md`**.
 
-**Coverage:** 137 items (32 adhkar + 60 du'as + 45 reminders) and 125 stories (25 prophets, 32 battles, 36 seerah, 32 companion). **All 262 have a source (المصدر)**, so no column needed adding.
-
-**Adhkar (all 32 checked)** against حصن المسلم and the cited collections. Wording, diacritics and sources are correct. No changes made.
-
-**Du'as (all 60 checked).** Wording is correct. Two **source-note** issues, not changed, waiting for your OK:
-
-| Item | Currently | Suggested | Basis |
-|---|---|---|---|
-| #54 دعاء دخول المنزل | «سنن أبي داود … (حسنه الألباني)» | «سنن أبي داود (5096)؛ حسّن إسناده ابن باز، وضعّفه الألباني» | Al-Albani graded it ضعيف (ضعيف أبي داود)؛ حصن المسلم cites Ibn Baz's tahsin |
-| #5 المغفرة والثبات والنصر | «آل عمران: 147-148» | «آل عمران: 147» | The du'a is verse 147; 148 is Allah's answer |
-| Evening: أعوذ بكلمات الله التامات | «الترمذي وأحمد» | add «صحيح مسلم (2709)» | Optional improvement; also in Muslim |
-
-**Stories (spot check):** searched for well-known weak or fabricated narrations (spider web/doves at the cave, «الجهاد الأصغر», «ولو بالصين», burning ships, al-Gharaniq, Tha'labah…). None found. «وا معتصماه» is correctly hedged with «يُروى». The Hijra cave scene follows Sahih al-Bukhari. Items already flag weak points honestly (e.g. du'a #31 says «موقوف … مختلف في ثبوته», #45 says «دعاء مستنبط من الآية»).
-⚠️ I did **not** read every word of all 125 stories (~150,000 characters); a scholar's review of the narratives is still recommended.
-
-**Reading length (≤ 300 words ≈ 2 minutes):** battles, seerah and companion stories are all within it (max 265). **15 of the 25 prophet stories are longer** (the count includes the "lessons" section):
-
-| Prophet | Words | | Prophet | Words |
-|---|---|---|---|---|
-| موسى | 746 | | سليمان | 379 |
-| إبراهيم | 554 | | صالح | 350 |
-| يوسف | 553 | | هود | 345 |
-| نوح | 473 | | يعقوب | 339 |
-| آدم | 463 | | داود | 339 |
-| عيسى | 406 | | شعيب | 325 |
-| لوط | 383 | | زكريا | 305 |
-| | | | إسماعيل | 302 |
+- The stories are now plain Markdown files in `Content/`, so a reviewer can fix a word without touching code.
+- Each story is split into chapters. Every chapter ends with «مصادر الفصل», there's a chapter of Quranic verse references, and a closing «دروس وعبر» chapter.
+- Israʼiliyyat are left out, or marked «وردت في بعض الروايات ولا تثبت» (e.g. the she-camel coming out of a rock, Idris and the angel of death, the ark's dimensions).
+- Stories with little authentic material (إدريس، and later ذو الكفل، اليسع) are short **on purpose**, and they say so at the top.
 
 ---
 
-## 8. Items that need YOUR decision
-
-1. **Long prophet stories** (table above): split them into parts (e.g. "موسى ١ / ٢ / ٣"), or keep them as single chapters? Splitting is safe (no wording change) but changes the index.
-2. **Data folder name**: the brief asked for `%LOCALAPPDATA%\AlGendyBatout`; the app uses `%APPDATA%\GundiBatout`. I kept the old folder so existing users don't lose their progress/favorites. Moving it means adding a one-time migration. Say if you want it.
-3. **App name**: inside the app it's **«ثغر»** (window title, tray, logo; EXE `Thaghr.exe`), while the brief calls it **«الجندى بطوط»**. The installer shows «الجندى بطوط - ثغر». Which name should users see?
-4. **The ۝ verse marker** shows as an empty circle in سورة الإخلاص/المعوذتين/البقرة (Cairo has no Quran glyphs, so Windows borrows one). Options: keep it, replace it with verse numbers (﴿١﴾), or bundle a Quran font (e.g. Amiri Quran, OFL, ~1 MB) for verse boxes only.
-5. **The 3 source-note fixes** in §7: approve and I'll apply them.
-6. **License** for the app itself (the installer only shows an About page): free/open (e.g. MIT) or "all rights reserved"?
-7. **Code signing** (§6.4): whether it's worth ~$10/month.
+## 9. Items that need YOUR decision
+1. **Offline audio for adhkar (feature 14).** Short Opus recordings of the main adhkar would add about **8–15 MB** to the installer, and RAM only while playing. It needs a reciter whose recordings may be redistributed. Do you want it, and do you have a reciter/licence in mind?
+2. **Content review.** Please have the items in `CONTENT_REVIEW.md` checked, especially hadith numbers and verse diacritics.
+3. **Old du'a source notes** (CONTENT_REVIEW A4, carried over from v1): approve and I'll apply them.
+4. **App licence** for ثغر itself: free/open (e.g. MIT) or «all rights reserved»?
+5. **Code signing** (~$10/month): worth it?
+6. **Ramadan Isha (Umm al-Qura, 120 min)**: switch automatically using the Hijri calendar? It's small to add.

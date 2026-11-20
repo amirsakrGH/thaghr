@@ -1,44 +1,41 @@
-# SUGGESTIONS — feature ideas for الجندى بطوط
+# SUGGESTIONS — ideas for after v2.0.0
 
-Ratings: **Value** (high/medium/low) · **Effort** (S/M/L) · **RAM/CPU impact**.
-Already done today: in-app search that ignores diacritics ✅, favorites ✅, reading-progress tracking ✅, adjustable reader font size ✅, pause notifications 1 h ✅, tasbeeh counter ✅. These are left out below.
+Ratings: **Value** (high / medium / low) · **Effort** (S / M / L) · **RAM/CPU impact**.
+Already done in v2.0.0 and left out here: prayer times, timed adhkar, Friday reminders, Hijri date, ذكر/قصة اليوم, quiet hours, favorites, diacritics toggle, tasbeeh goal/streak, backup/restore, shortcuts, focus mode, 4 themes, chapters and reading progress.
 
 ## ⚡ Quick wins
 
 | Idea | Value | Effort | RAM/CPU | Notes |
 |---|---|---|---|---|
-| **«ذكر اليوم» / «قصة اليوم» card** on the adhkar screen | High | S | none | Pick by date (`DayOfYear % count`) so it's the same all day |
-| **Hijri date** in the header | High | S | none | Built into .NET: `UmAlQuraCalendar`, no internet |
-| **Quiet hours** (e.g. 23:00–07:00 and work hours, no reminders) | High | S | none | Two time pickers + one check in `OnTick` |
-| **Friday reminders** (سورة الكهف، الصلاة على النبي ﷺ) | High | S | none | Add Friday-only rows to the reminder pool |
-| **Pause options** 30 min / 1 h / until tomorrow + remember across restart | Medium | S | none | Extend the existing snooze item |
-| **Keyboard shortcuts** (Ctrl+F search, Ctrl+1..6 sections, Space = tasbeeh, ←/→ next chapter) | Medium | S | none | Accessibility too |
-| **Screen-reader labels** (`AccessibleName` on custom-drawn views) | Medium | S | none | Custom-drawn controls are currently silent to screen readers |
-| **Export/import settings & favorites** (one `.json` file) | Medium | S | none | Good for moving PCs |
-| **Split long prophet stories** into 2–3 parts | Medium | S | none | See REVIEW_REPORT §7 |
+| **Ramadan mode**: Umm al-Qura Isha +30 min automatically, a suhoor/iftar countdown on Home | High | S | none | Hijri month is already computed |
+| **Open a search result** (jump to the story chapter that matched) | High | S | none | Today search shows cards only |
+| **Bookmark a single verse / paragraph** inside a story | Medium | S–M | none | Store (section, ord, block index) |
+| **Pause options**: 30 min / until tomorrow, remembered across restart | Medium | S | none | Extends the existing 1-hour pause |
+| **Screen-reader labels** for custom-drawn cards (UI Automation) | Medium | M | none | Settings controls already have names; the drawn lists don't expose items yet |
+| **Remember window size/position** | Medium | S | none | |
+| **Export a story chapter to PDF / print** | Low | S | none | Windows "Microsoft Print to PDF" |
 
 ## 🛠 Medium features
 
 | Idea | Value | Effort | RAM/CPU | Notes |
 |---|---|---|---|---|
-| **Offline prayer times by city** + adhan-time reminder (text only) | **High** | M | tiny (one calculation per day) | Standard astronomical formulas (Egyptian General Authority / Umm al-Qura methods); ship a small city list with coordinates |
-| **Morning/evening adhkar reminder after Fajr / after Asr** | High | M (S after prayer times) | none | Builds on prayer times |
-| **Tasbeeh daily goal + streak** | Medium | S–M | none | One `daily_counts` table |
-| **Reading mode** (full-screen, distraction-free, F11) | Medium | S–M | none | Reader already exists; hide sidebar/header |
-| **Quran-quality font for verses** (Amiri Quran, OFL) | Medium | M | +1 MB disk | Fixes the ۝ marker look |
-| **"Continue reading"** button on startup | Medium | S | none | `LastOrd` is already stored |
+| **Weekly reading plan**: e.g. one prophet story per week with gentle reminders | High | M | none | Builds on progress tracking |
+| **Native Windows notifications** (Action Center) as an option | Medium | M | none | The installer already sets the AppUserModelID shortcut |
+| **Qibla direction** for the selected city (static compass card) | Medium | S | none | Pure maths, offline |
+| **More cities** (all Egyptian centers, Gulf and Maghreb cities) | Medium | S | +a few KB | Data only |
+| **Quiz cards** after each story (3 questions, answers from the text) | Medium | M | none | Good for students; content must be reviewed |
+| **Hijri events calendar** (Ramadan, Dhul-Hijjah days, Ashura) with reminders | Medium | M | none | Only well-established virtues with sources |
 
 ## 🏗 Big features
 
 | Idea | Value | Effort | RAM/CPU | Notes |
 |---|---|---|---|---|
-| **Optional offline audio for short adhkar** | Medium | L | +5–40 MB disk; RAM only while playing | Opus files, opt-in download *of the installer variant*, never online |
-| **«بطوط» mascot** with small motivational animations | Medium (fun, good for younger users) | M–L | low if vector (GDI+ paths), avoid GIFs | Should appear only in the toast / on milestones so it stays calm |
-| **Windows native notifications** (Action Center) instead of the custom popup | Low–Medium | M | none | The current popup is already quiet and works everywhere; native toasts would need the AUMID shortcut (installer already creates it) |
-| **Content editor/pack system** (JSON packs instead of C# data files) | Medium | L | none | Lets a reviewer fix content without recompiling |
-| **Code signing + auto-built releases** | Medium | M | none | Removes SmartScreen warning; ~$10/month (Trusted Signing) |
+| **Offline audio for short adhkar** | Medium | L | +8–15 MB disk; RAM only while playing | Needs a reciter whose recordings may be redistributed — **your decision** |
+| **Full Quran text with Hafs Uthmani font** and a daily wird tracker | High | L | +2–4 MB disk | Must use a verified source text (e.g. Tanzil, with its licence) |
+| **Content packs** (download-free: import a `.thaghr-pack` file) so reviewers can ship corrections without a new build | Medium | M | none | Markdown loader already exists |
+| **Code signing + automatic release build** | Medium | M | none | Removes SmartScreen warning; ~$10/month |
 
 ## Top 3 recommended next
-1. **Offline prayer times + after-Fajr/Asr adhkar reminders.** The biggest real-life value, and almost no RAM.
-2. **Hijri date + «ذكر اليوم» card + Friday reminders.** Three small things that make the app feel alive every day.
-3. **Quiet hours + keyboard shortcuts/screen-reader labels.** Respectful notifications and accessibility.
+1. **Finish and review the content.** Have a teacher check `CONTENT_REVIEW.md`, then complete the remaining stories and the Seerah.
+2. **Ramadan mode + open-search-result.** Small changes that make daily use much smoother.
+3. **Weekly reading plan.** It turns the long stories into a habit, and the reading-progress features are already in place.
