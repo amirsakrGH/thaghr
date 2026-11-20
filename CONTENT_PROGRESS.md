@@ -19,10 +19,10 @@ Word counts are Arabic words, without the header. Arabic needs fewer words than 
 | 7 | لوط | ✅ done | | | 2 |
 | 8 | إسماعيل | ✅ done | | | 2 |
 | 9 | إسحاق | ✅ done | | | 2 |
-| 10 | يعقوب | ⏳ batch 3 (with يوسف) | | | |
-| 11 | يوسف | ⏳ batch 3 | | | |
-| 12 | أيوب | ⏳ batch 3 | | | |
-| 13 | شعيب | ⏳ batch 3 | | | |
+| 10 | يعقوب | ✅ done | | | 3 |
+| 11 | يوسف | ✅ done | | | 3 |
+| 12 | أيوب | ✅ done | | | 3 |
+| 13 | شعيب | ✅ done | | | 3 |
 | 14 | موسى | ⏳ batch 4 | | | |
 | 15 | هارون | ⏳ batch 4 | | | |
 | 16 | ذو الكفل | ⏳ batch 4 (short: little authentic material) | | | |
@@ -78,3 +78,7 @@ Regenerate with: `Get-ChildItem Content -Recurse -Filter *.md` (or the bash loop
 | Content/prophets/07-lut.md | لوط | 1,317 | 9 | ~7 min |
 | Content/prophets/08-ismail.md | إسماعيل | 933 | 8 | ~5 min |
 | Content/prophets/09-ishaq.md | إسحاق | 802 | 7 | ~4 min |
+| Content/prophets/10-yaqub.md | يعقوب | 944 | 8 | ~5 min |
+| Content/prophets/11-yusuf.md | يوسف | 2,686 | 17 | ~15 min |
+| Content/prophets/12-ayyub.md | أيوب | 917 | 8 | ~5 min |
+| Content/prophets/13-shuayb.md | شعيب | 1,131 | 8 | ~6 min |

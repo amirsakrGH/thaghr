@@ -43,6 +43,23 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | 19 | 09-ishaq.md | «الكريم ابن الكريم…»: البخاري (3382) | Number from memory (it may be 3390) | Number |
 | 20 | 09-ishaq.md | «لا تصدقوا أهل الكتاب ولا تكذبوهم»: البخاري (4485) | Number from memory | Number |
 
+## Batch 3 — يعقوب، يوسف، أيوب، شعيب
+
+| # | File | Item | Why I'm unsure | What to check |
+|---|---|---|---|---|
+| 21 | 10-yaqub.md | The Jews' questions, Israel forbidding camel meat/milk: الترمذي (3117), حسّنه | Number and grading from memory | Number and grading |
+| 22 | 10-yaqub.md | «إسرائيل» = «عبد الله» | It's a statement of the mufassirun | Fine as written? |
+| 23 | 11-yusuf.md | «أكرم الناس يوسف…»: البخاري (3374) ومسلم (2378) | Numbers from memory (al-Bukhari has it in several places, e.g. 3353) | Numbers |
+| 24 | 11-yusuf.md | The Prophet ﷺ saying «لا تثريب عليكم اليوم» at the Conquest of Makkah, attributed to سيرة ابن هشام and السنن الكبرى للنسائي | The exact wording and its grading | Wording, reference and grading |
+| 25 | 11-yusuf.md | The two views on «وهمّ بها» | Kept short and respectful | That the summary is fair |
+| 26 | 11-yusuf.md | That the prostration of greeting was allowed in their law and abrogated in ours | Standard view (Ibn Kathir) | — |
+| 27 | 12-ayyub.md | «لبث به بلاؤه ثماني عشرة سنة»: ابن حبان (2898)، الحاكم، الصحيحة (17) | Numbers from memory | Numbers and grading |
+| 28 | 12-ayyub.md | «الأنبياء معصومون من الأمراض المنفّرة» presented as the view of «كثير من العلماء» | It's a scholarly view, not unanimous | Wording |
+| 29 | 12-ayyub.md | Golden locusts: البخاري (279، 3391) | Numbers from memory | Numbers |
+| 30 | 12-ayyub.md | «أشد الناس بلاءً الأنبياء…»: الترمذي (2398), حسن صحيح | Number from memory | Number |
+| 31 | 13-shuayb.md | The title «خطيب الأنبياء» and the note that the hadith for it is weak | Grading wording | Wording |
+| 32 | 13-shuayb.md | The two views on whether the old man of Madyan was Shu'ayb | Presented both, no conclusion | That this is balanced |
+
 ## App-wide (not inside the stories)
 
 | # | Where | Item | What to check |
