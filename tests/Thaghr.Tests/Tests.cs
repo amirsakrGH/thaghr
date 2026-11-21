@@ -235,3 +235,33 @@ public class QiblaTests
         Assert.Equal("الشمال", PrayerTimes.DirectionName(359));
     }
 }
+
+public class HijriEventsTests
+{
+    static DateTime Find(int month, int day)
+    {
+        for (var d = new DateTime(2026, 1, 1); d < new DateTime(2028, 1, 1); d = d.AddDays(1))
+            if (Hijri.Parts(d, 0) == (month, day)) return d;
+        throw new Exception("not found");
+    }
+
+    [Fact]
+    public void ArafahAndAshura()
+    {
+        Assert.Contains(HijriEvents.For(Find(12, 8), 0), e => e.Text.Contains("عرفة") && e.Minute == 20 * 60);   // مساء الثامن
+        Assert.Contains(HijriEvents.For(Find(12, 9), 0), e => e.Text.Contains("عرفة") && e.Minute == 9 * 60);
+        Assert.Contains(HijriEvents.For(Find(1, 9), 0), e => e.Text.Contains("عاشوراء"));
+    }
+
+    [Fact]
+    public void WhiteDaysSkippedInRamadanAndDhulHijjah()
+    {
+        Assert.Contains(HijriEvents.For(Find(3, 12), 0), e => e.Text.Contains("البيض"));
+        Assert.DoesNotContain(HijriEvents.For(Find(9, 12), 0), e => e.Text.Contains("البيض"));
+        Assert.DoesNotContain(HijriEvents.For(Find(12, 12), 0), e => e.Text.Contains("البيض"));
+    }
+
+    [Fact]
+    public void CityKeysAreUnique() =>
+        Assert.Equal(PrayerTimes.Cities.Length, PrayerTimes.Cities.Select(c => c.Key).Distinct().Count());
+}

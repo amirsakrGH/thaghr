@@ -192,6 +192,9 @@ public class TrayContext : ApplicationContext
                 yield return new(day.AddMinutes(Settings.PlanAt),
                     Note($"خطة القراءة: موعد قصة جديدة ← {next.Title}", "اضغط هنا لتبدأ القراءة"), $"story:{next.Section}:{next.Ord}");
         }
+        if (Settings.HijriEventsOn)
+            foreach (var ev in HijriEvents.For(day, Settings.HijriAdjust))
+                yield return new(day.AddMinutes(ev.Minute), Note(ev.Text, ev.Source), global::Thaghr.MainForm.Home);
         if (Settings.NightAuto)
         {
             // تبديل السمة عند الفجر والمغرب (صامت)

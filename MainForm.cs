@@ -623,6 +623,9 @@ public class MainForm : Form
         }
 
         if (today.DayOfWeek == DayOfWeek.Friday) list.Add(FridayCard(today));
+        if (Settings.HijriEventsOn)
+            foreach (var ev in HijriEvents.For(today, Settings.HijriAdjust))
+                list.Add(new("مناسبة اليوم 🌙", ev.Text, ev.Source, null));
 
         // ذكر اليوم: ثابت طوال اليوم (يتغير بتغير التاريخ)
         var adhkar = Database.GetItems(Database.Adhkar).Where(i => i.Body.Length < 420).ToList();

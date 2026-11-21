@@ -22,6 +22,7 @@ public static class Settings
     public static int QuietFrom = 23 * 60, QuietTo = 7 * 60;   // دقائق من بداية اليوم
     public static bool Sound = false;
     public static bool FridayReminders = true;
+    public static bool HijriEventsOn = true;      // العشر، عرفة، عاشوراء، الأيام البيض
 
     // ───── مواقيت الصلاة ─────
     public static bool PrayerEnabled = false;
@@ -107,6 +108,7 @@ public static class Settings
         QuietTo = GetI("quiet_to", 7 * 60, 0, 1439);
         Sound = GetB("sound", false);
         FridayReminders = GetB("friday", true);
+        HijriEventsOn = GetB("hijri_events", true);
 
         PrayerEnabled = GetB("prayer", false);
         CityKey = Database.GetSetting("city") ?? "cairo";
@@ -165,7 +167,7 @@ public static class Settings
             ["theme"] = ThemeKey, ["follow_windows"] = B(FollowWindows), ["night_auto"] = B(NightAuto), ["ui_scale"] = D(UiScale), ["line_spacing"] = D(LineSpacing),
             ["notify"] = B(NotificationsEnabled), ["interval"] = IntervalMinutes.ToString(), ["reminder_cats"] = string.Join(",", ReminderCats),
             ["quiet"] = B(QuietEnabled), ["quiet_from"] = QuietFrom.ToString(), ["quiet_to"] = QuietTo.ToString(),
-            ["sound"] = B(Sound), ["friday"] = B(FridayReminders),
+            ["sound"] = B(Sound), ["friday"] = B(FridayReminders), ["hijri_events"] = B(HijriEventsOn),
             ["prayer"] = B(PrayerEnabled), ["city"] = CityKey, ["lat"] = D(Lat), ["lon"] = D(Lon), ["utc_offset"] = D(ManualUtcOffset),
             ["method"] = Method, ["asr_hanafi"] = B(AsrHanafi), ["pre_adhan"] = PreAdhanMinutes.ToString(), ["adhan_notify"] = B(AdhanNotify),
             ["adjust"] = string.Join(",", Adjust), ["timed_adhkar"] = B(TimedAdhkar), ["morning_at"] = MorningAt.ToString(),
@@ -193,7 +195,7 @@ public static class Settings
             "pre_adhan", "adhan_notify", "adjust", "timed_adhkar", "morning_at", "evening_at", "hijri_adjust", "diacritics",
             "verse_diacritics_off", "track_read", "show_read", "reading_time", "reading_font", "fav_enabled", "font_buttons",
             "reader_scale", "track_sections", "close_to_tray", "ramadan", "ramadan_remind", "suhoor_min", "iftar_min",
-            "ramadan_isha", "night_auto", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks" });
+            "ramadan_isha", "night_auto", "hijri_events", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks" });
         RunAtStartup = false;
         Load();
         Save();

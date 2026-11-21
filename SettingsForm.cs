@@ -278,6 +278,8 @@ public class SettingsForm : Form
         q.Row("إلى", null, Combo(HalfHours(), Settings.QuietTo - Settings.QuietTo % 30, v => Settings.QuietTo = v, 120));
 
         var s = Card("تذكيرات خاصة");
+        s.Row("مواسم التقويم الهجري", "العشر من ذي الحجة، يوم عرفة، تاسوعاء وعاشوراء، والأيام البيض كل شهر (أحاديث صحيحة)",
+            Tog(Settings.HijriEventsOn, v => Settings.HijriEventsOn = v));
         s.Row("تذكيرات الجمعة", "سورة الكهف، الإكثار من الصلاة على النبي ﷺ، وساعة الإجابة آخر العصر", Tog(Settings.FridayReminders, v => Settings.FridayReminders = v));
         s.Row("أذكار الصباح والمساء في وقتها", "بعد الفجر وبعد العصر إن كانت المواقيت مفعّلة، وإلا في الوقتين التاليين", Tog(Settings.TimedAdhkar, v => Settings.TimedAdhkar = v));
         s.Row("وقت أذكار الصباح", "يُستخدم فقط عند إيقاف مواقيت الصلاة", Combo(HalfHours(), Settings.MorningAt - Settings.MorningAt % 30, v => Settings.MorningAt = v, 120));
@@ -305,7 +307,7 @@ public class SettingsForm : Form
         var c = Card("المدينة وطريقة الحساب");
         c.Row("تفعيل مواقيت الصلاة", "تنبيه هادئ قبل الأذان وعنده، و«الصلاة القادمة» في الصفحة الرئيسية وأيقونة الساعة",
             Tog(Settings.PrayerEnabled, v => Settings.PrayerEnabled = v));
-        var cities = PrayerTimes.Cities.Select(x => (x.Key, x.Country + " — " + x.Name)).Append((PrayerTimes.ManualKey, "يدوي (خط العرض والطول)"));
+        var cities = PrayerTimes.Cities.OrderBy(x => x.Country == "مصر" ? 0 : 1).ThenBy(x => x.Country, StringComparer.Ordinal).ThenBy(x => x.Name, StringComparer.Ordinal).Select(x => (x.Key, x.Country + " — " + x.Name)).Append((PrayerTimes.ManualKey, "يدوي (خط العرض والطول)"));
         c.Row("المدينة", "الحساب كله على جهازك؛ التوقيت الصيفي يُطبَّق تلقائياً", Combo(cities, Settings.CityKey, v => { Settings.CityKey = v; Refresh(); }, 260));
         NumericUpDown Num(decimal min, decimal max, int dec, double val, Action<double> set)
         {
