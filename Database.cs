@@ -93,6 +93,7 @@ public static class Database
                  maxpct REAL NOT NULL DEFAULT 0,
                  PRIMARY KEY(section, ord));
                CREATE TABLE IF NOT EXISTS tasbih_daily(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
+               CREATE TABLE IF NOT EXISTS reading_days(day TEXT PRIMARY KEY);
                CREATE TABLE IF NOT EXISTS bookmarks(
                  id INTEGER PRIMARY KEY AUTOINCREMENT,
                  section TEXT NOT NULL,
@@ -384,6 +385,26 @@ public static class Database
         cmd.Parameters.AddWithValue("$o", ord);
         cmd.Parameters.AddWithValue("$p", pos);
         cmd.ExecuteNonQuery();
+        using var day = c.CreateCommand();
+        day.CommandText = "INSERT OR IGNORE INTO reading_days(day) VALUES($d)";
+        day.Parameters.AddWithValue("$d", Day(DateTime.Today));
+        day.ExecuteNonQuery();
+    }
+
+    /// <summary>أيام القراءة المتتالية حتى اليوم (أو حتى الأمس إن لم تقرأ اليوم بعد)</summary>
+    public static int ReadingStreak()
+    {
+        var days = new HashSet<string>();
+        using (var c = Open())
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "SELECT day FROM reading_days WHERE day >= $from";
+            cmd.Parameters.AddWithValue("$from", Day(DateTime.Today.AddDays(-365)));
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) days.Add(r.GetString(0));
+        }
+        var history = Enumerable.Range(0, 366).Select(i => days.Contains(Day(DateTime.Today.AddDays(i - 365))) ? 1 : 0).ToArray();
+        return Streak(history, 1);
     }
 
     // ───────────── السبحة اليومية ─────────────
@@ -433,7 +454,7 @@ public static class Database
     static readonly Dictionary<string, string[]> BackupColumns = new()
     {
         ["settings"] = new[] { "k", "v" }, ["progress"] = new[] { "section", "ord" }, ["favorites"] = new[] { "section", "ord" },
-        ["reading"] = new[] { "section", "ord", "pos", "maxpct" }, ["tasbih_daily"] = new[] { "day", "count" },
+        ["reading"] = new[] { "section", "ord", "pos", "maxpct" }, ["tasbih_daily"] = new[] { "day", "count" }, ["reading_days"] = new[] { "day" },
         ["bookmarks"] = new[] { "id", "section", "ord", "block", "snippet", "created" },
     };
 

@@ -110,10 +110,29 @@ public static class PrayerTimes
     }
 
     /// <summary>مواقيت اليوم حسب الإعدادات الحالية (مدينة من القائمة أو إحداثيات يدوية)</summary>
+    /// <summary>الموقع الحالي من الإعدادات: مدينة من القائمة أو إحداثيات يدوية</summary>
+    public static (double Lat, double Lon) Location()
+    {
+        var city = Cities.FirstOrDefault(c => c.Key == Settings.CityKey);
+        return (city?.Lat ?? Settings.Lat, city?.Lon ?? Settings.Lon);
+    }
+
+    /// <summary>اتجاه القبلة بالدرجات من الشمال الجغرافي باتجاه عقارب الساعة (دائرة عظمى نحو الكعبة)</summary>
+    public static double Qibla(double lat, double lon)
+    {
+        const double kLat = 21.422487, kLon = 39.826206;
+        double dl = (kLon - lon) * Math.PI / 180, p = lat * Math.PI / 180, pk = kLat * Math.PI / 180;
+        double q = Math.Atan2(Math.Sin(dl), Math.Cos(p) * Math.Tan(pk) - Math.Sin(p) * Math.Cos(dl)) * 180 / Math.PI;
+        return (q + 360) % 360;
+    }
+
+    static readonly string[] Directions = { "الشمال", "الشمال الشرقي", "الشرق", "الجنوب الشرقي", "الجنوب", "الجنوب الغربي", "الغرب", "الشمال الغربي" };
+    public static string DirectionName(double deg) => Directions[(int)Math.Round(deg / 45) % 8];
+
     public static DateTime[] ForSettings(DateTime date)
     {
         var city = Cities.FirstOrDefault(c => c.Key == Settings.CityKey);
-        double lat = city?.Lat ?? Settings.Lat, lon = city?.Lon ?? Settings.Lon;
+        var (lat, lon) = Location();
         double tz = city != null ? UtcOffset(city.TzId, date, Settings.ManualUtcOffset) : Settings.ManualUtcOffset;
         var m = Method(Settings.Method);
         // أم القرى رسمياً: العشاء بعد المغرب بساعتين في رمضان بدلاً من ساعة ونصف

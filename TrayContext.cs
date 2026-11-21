@@ -10,7 +10,7 @@ public class TrayContext : ApplicationContext
     readonly NotifyIcon _tray;
     readonly System.Windows.Forms.Timer _timer = new();
     readonly System.Windows.Forms.Timer _eventTimer = new();
-    readonly ToolStripMenuItem _snoozeItem;
+    readonly ToolStripMenuItem _snoozeItem, _resumeItem;
     readonly ContextMenuStrip _menu;
     Font _menuFont;
     MainForm _main;
@@ -20,7 +20,8 @@ public class TrayContext : ApplicationContext
     Palette _palette = Theme.P;
     float _scale = Theme.Scale;
 
-    record Scheduled(DateTime At, Item Toast, string OpenSection);
+    /// <summary>حدث مجدول: إشعار (Toast) أو عمل صامت (Run) مثل تبديل السمة الليلية</summary>
+    record Scheduled(DateTime At, Item Toast, string OpenSection, Action Run = null);
 
     public TrayContext(bool startHidden)
     {
@@ -28,8 +29,18 @@ public class TrayContext : ApplicationContext
         _ui = SynchronizationContext.Current;   // إنشاء أول عنصر واجهة يثبّت سياق WinForms
         _menu.Items.Add("فتح ثغر", null, (_, _) => ShowMain());
         _menu.Items.Add("أرني تذكيراً الآن", null, (_, _) => ShowReminder(force: true));
-        _snoozeItem = new ToolStripMenuItem("إيقاف التذكير مؤقتاً (ساعة)", null, (_, _) => ToggleSnooze());
+        _snoozeItem = new ToolStripMenuItem("إيقاف التذكير مؤقتاً");
+        _snoozeItem.DropDownItems.Add("٣٠ دقيقة", null, (_, _) => SetSnooze(DateTime.Now.AddMinutes(30)));
+        _snoozeItem.DropDownItems.Add("ساعة", null, (_, _) => SetSnooze(DateTime.Now.AddHours(1)));
+        _snoozeItem.DropDownItems.Add("حتى صباح الغد", null, (_, _) => SetSnooze(DateTime.Today.AddDays(1).AddMinutes(Settings.MorningAt)));
+        _snoozeItem.DropDownItems.Add(new ToolStripSeparator());
+        _resumeItem = new ToolStripMenuItem("استئناف التذكير الآن", null, (_, _) => SetSnooze(DateTime.MinValue));
+        _snoozeItem.DropDownItems.Add(_resumeItem);
         _menu.Items.Add(_snoozeItem);
+        // الإيقاف المؤقت يبقى بعد إعادة التشغيل
+        if (DateTime.TryParse(Database.GetSetting("snooze_until"), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var until) && until > DateTime.Now) _snoozeUntil = until;
+        UpdateSnoozeItems();
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("الإعدادات", null, (_, _) => OpenSettings());
         _menu.Items.Add("خروج", null, (_, _) => ExitApp());
@@ -181,10 +192,22 @@ public class TrayContext : ApplicationContext
                 yield return new(day.AddMinutes(Settings.PlanAt),
                     Note($"خطة القراءة: موعد قصة جديدة ← {next.Title}", "اضغط هنا لتبدأ القراءة"), $"story:{next.Section}:{next.Ord}");
         }
-        if (Settings.FridayReminders && day.DayOfWeek == DayOfWeek.Friday)
+        if (Settings.NightAuto)
+        {
+            // تبديل السمة عند الفجر والمغرب (صامت)
+            var dawn = t != null ? t[0] : day.AddHours(6);
+            var dusk = t != null ? t[4] : day.AddHours(18);
+            foreach (var at in new[] { dawn, dusk })
+                yield return new(at.AddSeconds(30), null, null, () => Settings.Save());
+        }
+        bool kahfDone = Database.GetSetting("kahf_done") == day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (Settings.FridayReminders && day.DayOfWeek == DayOfWeek.Friday && !kahfDone)
         {
             yield return new(day.AddHours(9), Note("«مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»",
-                "رواه الحاكم والبيهقي، وصححه الألباني (صحيح الجامع 6470)"), null);
+                "رواه الحاكم والبيهقي، وصححه الألباني (صحيح الجامع 6470) · اضغط هنا"), global::Thaghr.MainForm.Home);
+        }
+        if (Settings.FridayReminders && day.DayOfWeek == DayOfWeek.Friday)
+        {
             yield return new(day.AddHours(11), Note("«إِنَّ مِنْ أَفْضَلِ أَيَّامِكُمْ يَوْمَ الْجُمُعَةِ … فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»",
                 "رواه أبو داود (1047)، وصححه الألباني"), null);
             var lastHour = t != null ? t[4].AddMinutes(-45) : day.AddHours(16.5);
@@ -213,8 +236,11 @@ public class TrayContext : ApplicationContext
         var due = Upcoming().Where(e => e.At <= now.AddSeconds(5)).ToList();
         _lastEventFired = now.AddSeconds(5);
         // بعد سكون طويل: نتجاهل ما فات بأكثر من ١٠ دقائق بدل عرض سيل من الإشعارات القديمة
-        var show = due.Where(e => now - e.At < TimeSpan.FromMinutes(10)).LastOrDefault();
+        // الأعمال الصامتة (تبديل السمة) تُنفَّذ دائماً حتى لو تأخرت أو كان التذكير متوقفاً
+        foreach (var e in due.Where(e => e.Run != null)) e.Run();
+        var show = due.Where(e => e.Toast != null && now - e.At < TimeSpan.FromMinutes(10)).LastOrDefault();
         if (show != null && !Silenced) Toast(show.Toast, show.OpenSection);
+        UpdateSnoozeItems();
         ScheduleNext();
     }
 
@@ -237,18 +263,18 @@ public class TrayContext : ApplicationContext
         if (_tray.Text != text) _tray.Text = text;
     }
 
-    void ToggleSnooze()
+    void SetSnooze(DateTime until)
     {
-        if (DateTime.Now < _snoozeUntil)
-        {
-            _snoozeUntil = DateTime.MinValue;
-            _snoozeItem.Text = "إيقاف التذكير مؤقتاً (ساعة)";
-        }
-        else
-        {
-            _snoozeUntil = DateTime.Now.AddHours(1);
-            _snoozeItem.Text = "استئناف التذكير الآن";
-        }
+        _snoozeUntil = until;
+        Database.SetSetting("snooze_until", until.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+        UpdateSnoozeItems();
+    }
+
+    void UpdateSnoozeItems()
+    {
+        bool on = DateTime.Now < _snoozeUntil;
+        _snoozeItem.Text = on ? "التذكير متوقف حتى " + (_snoozeUntil.Date > DateTime.Today ? "الغد " : "") + _snoozeUntil.ToString("HH:mm") : "إيقاف التذكير مؤقتاً";
+        _resumeItem.Enabled = on;
     }
 
     // ───────────── النوافذ ─────────────

@@ -387,6 +387,49 @@ public class ThemeCard : UiControl
     protected override void Dispose(bool disposing) { if (disposing) { _title.Dispose(); _small.Dispose(); } base.Dispose(disposing); }
 }
 
+/// <summary>بوصلة القبلة: دائرة بالجهات الأربع وسهم ذهبي نحو الكعبة</summary>
+public class QiblaCompass : Control
+{
+    double _deg;
+    readonly Font _font = Theme.Font(9f, FontStyle.Bold);
+    public QiblaCompass()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+        AccessibleRole = AccessibleRole.Graphic;
+    }
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public double Degrees
+    {
+        get => _deg;
+        set { _deg = value; AccessibleName = $"اتجاه القبلة {Math.Round(value)} درجة من الشمال"; Invalidate(); }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        int d = Math.Min(Width, Height) - 4, cx = Width / 2, cy = Height / 2, r = d / 2;
+        using (var br = new SolidBrush(Theme.Bg)) g.FillEllipse(br, cx - r, cy - r, d, d);
+        using (var pen = new Pen(Theme.Border, 2)) g.DrawEllipse(pen, cx - r, cy - r, d, d);
+        string[] marks = { "ش", "ق", "ج", "غ" };   // شمال، شرق، جنوب، غرب
+        for (int i = 0; i < 4; i++)
+        {
+            double a = i * Math.PI / 2;
+            int tx = cx + (int)((r - 12) * Math.Sin(a)), ty = cy - (int)((r - 12) * Math.Cos(a));
+            TextRenderer.DrawText(g, marks[i], _font, new Rectangle(tx - 12, ty - 10, 24, 20), i == 0 ? Theme.Gold : Theme.SubText, Ui.RtlCenter);
+        }
+        double rad = _deg * Math.PI / 180;
+        var tip = new PointF(cx + (float)((r - 26) * Math.Sin(rad)), cy - (float)((r - 26) * Math.Cos(rad)));
+        using (var pen = new Pen(Theme.Gold, 4) { EndCap = System.Drawing.Drawing2D.LineCap.ArrowAnchor }) g.DrawLine(pen, cx, cy, tip.X, tip.Y);
+        using (var br = new SolidBrush(Theme.Gold)) g.FillEllipse(br, cx - 5, cy - 5, 10, 10);
+        TextRenderer.DrawText(g, ArabicText.Num((int)Math.Round(_deg)) + "°", _font, new Rectangle(0, cy + 8, Width, 20), Theme.Text, Ui.RtlCenter);
+    }
+
+    protected override void Dispose(bool disposing) { if (disposing) _font.Dispose(); base.Dispose(disposing); }
+}
+
 /// <summary>بطاقة إعدادات: عنوان ثم صفوف (العنوان والوصف يميناً، العنصر يساراً) بارتفاع وتباعد موحّد</summary>
 public class SettingsCard : Panel
 {

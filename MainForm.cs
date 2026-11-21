@@ -66,6 +66,7 @@ public class MainForm : Form
         Size = new Size(1120, 740);
         MinimumSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
+        LoadBounds();
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = false;   // الترتيب يدوي (Dock يمين للشريط) فلا نقلب الإحداثيات
         BackColor = Theme.Bg;
@@ -575,6 +576,18 @@ public class MainForm : Form
             new HomeView.Link(pct > 0 ? "أكمل القراءة ←" : "ابدأ القراءة ←", () => OpenAt(next.Section, next.Ord, null, resume: true)));
     }
 
+    /// <summary>بطاقة الجمعة: سورة الكهف (مع علامة «قرأتها اليوم») والصلاة على النبي ﷺ</summary>
+    HomeView.Section FridayCard(DateTime today)
+    {
+        string key = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        bool done = Database.GetSetting("kahf_done") == key;
+        const string virtue = "«مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ» (صحيح الجامع 6470)\nوأكثِر من الصلاة على النبي ﷺ، وتحرَّ ساعة الإجابة آخر ساعة بعد العصر.";
+        return done
+            ? new("يوم الجمعة 🕌", "قرأتَ سورة الكهف اليوم ✓ تقبّل الله", virtue, null)
+            : new("يوم الجمعة 🕌", "هل قرأتَ سورة الكهف اليوم؟", virtue,
+                new HomeView.Link("قرأتُها ✓", () => { Database.SetSetting("kahf_done", key); LoadItems(); }));
+    }
+
     List<HomeView.Section> BuildHome()
     {
         var list = new List<HomeView.Section>();
@@ -591,7 +604,9 @@ public class MainForm : Form
                 string leftText = left.TotalMinutes < 60 ? $"{ArabicText.Num((int)Math.Ceiling(left.TotalMinutes))} دقيقة"
                                                          : $"{ArabicText.Num((int)left.TotalHours)} ساعة و{ArabicText.Num(left.Minutes)} دقيقة";
                 string times = string.Join("   ·   ", PrayerTimes.Names.Select((n, i) => $"{n} {t[i]:HH:mm}"));
-                list.Add(new("اليوم", Hijri.Today, $"{greg}م\nالصلاة القادمة: {name} بعد {leftText}\n{times}", null, Big: true));
+                var (qLat, qLon) = PrayerTimes.Location();
+                double qibla = PrayerTimes.Qibla(qLat, qLon);
+                list.Add(new("اليوم", Hijri.Today, $"{greg}م\nالصلاة القادمة: {name} بعد {leftText}\n{times}\nاتجاه القبلة: {ArabicText.Num((int)Math.Round(qibla))}° من الشمال (نحو {PrayerTimes.DirectionName(qibla)})", null, Big: true));
             }
             catch (Exception ex) { Log.Error("Home prayer", ex); }
         }
@@ -606,6 +621,8 @@ public class MainForm : Form
         {
             try { list.Add(PlanCard()); } catch (Exception ex) { Log.Error("Home plan", ex); }
         }
+
+        if (today.DayOfWeek == DayOfWeek.Friday) list.Add(FridayCard(today));
 
         // ذكر اليوم: ثابت طوال اليوم (يتغير بتغير التاريخ)
         var adhkar = Database.GetItems(Database.Adhkar).Where(i => i.Body.Length < 420).ToList();
@@ -623,7 +640,10 @@ public class MainForm : Form
             if (s != null)
             {
                 int pct = (int)Math.Round(Database.GetReading(s.Section, s.Ord).MaxPct * 100);
-                list.Add(new("أكمل من حيث توقفت", $"{SectionName(s.Section)} ‹ {s.Title}", pct > 0 ? $"قرأت {ArabicText.Num(pct)}٪ منها" : null,
+                int readStreak = Database.ReadingStreak();
+                string note = (pct > 0 ? $"قرأت {ArabicText.Num(pct)}٪ منها" : "") +
+                              (readStreak >= 2 ? (pct > 0 ? "  ·  " : "") + $"🔥 تقرأ منذ {ArabicText.Num(readStreak)} {(readStreak <= 10 ? "أيام" : "يوماً")} متتالية" : "");
+                list.Add(new("أكمل من حيث توقفت", $"{SectionName(s.Section)} ‹ {s.Title}", note.Length > 0 ? note : null,
                     new HomeView.Link("متابعة القراءة ←", () => { ShowSection(s.Section); OpenStory(s.Ord, resume: true); })));
             }
         }
@@ -714,8 +734,24 @@ public class MainForm : Form
         foreach (var b in _subButtons) b.Selected = (string)b.Tag == _duaCat;
     }
 
+    /// <summary>حجم النافذة وموضعها كما تُركا (إن كانا ما زالا داخل شاشة موجودة)</summary>
+    void LoadBounds()
+    {
+        var p = (Database.GetSetting("window") ?? "").Split(',');
+        if (p.Length != 5 || !p.Take(4).All(x => int.TryParse(x, out _))) return;
+        var r = new Rectangle(int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2]), int.Parse(p[3]));
+        if (r.Width < MinimumSize.Width || r.Height < MinimumSize.Height) return;
+        if (!Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(r))) return;   // شاشة فُصلت: نعود للمنتصف
+        StartPosition = FormStartPosition.Manual;
+        Bounds = r;
+        if (p[4] == "1") WindowState = FormWindowState.Maximized;
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        var b = WindowState == FormWindowState.Normal ? Bounds : base.RestoreBounds;
+        if (WindowState != FormWindowState.Minimized || b.Width > 0)
+            Database.SetSetting("window", $"{b.X},{b.Y},{b.Width},{b.Height},{(WindowState == FormWindowState.Maximized ? 1 : 0)}");
         if (_story != null) _reader.FlushPosition();
         base.OnFormClosing(e);
     }

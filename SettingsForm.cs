@@ -190,6 +190,8 @@ public class SettingsForm : Form
         }
         c.Full(grid);
         c.Row("اتباع سمة ويندوز", "«رَقّ» عندما يكون ويندوز فاتحاً، و«ثغر» عندما يكون داكناً", Tog(Settings.FollowWindows, v => Settings.FollowWindows = v));
+        c.Row("سمة ليلية تلقائية", "«ليل» من المغرب إلى الفجر، وسمتك المختارة نهاراً (أوقات المواقيت إن كانت مفعّلة، وإلا ٦ مساءً–٦ صباحاً)",
+            Tog(Settings.NightAuto, v => Settings.NightAuto = v));
         // إعادة البناء بعد تبديل «اتباع ويندوز» لأن الألوان قد تتغير
         Settings.Changed -= RebuildIfThemeChanged;
         Settings.Changed += RebuildIfThemeChanged;
@@ -225,6 +227,7 @@ public class SettingsForm : Form
     }
 
     Palette _lastPalette;
+    Action _qiblaHook;
     void RebuildIfThemeChanged()
     {
         if (IsDisposed || Theme.P == _lastPalette) return;
@@ -323,6 +326,13 @@ public class SettingsForm : Form
         var asr = new Segments(new[] { "الجمهور (المِثل)", "الحنفي (المِثلان)" }, Settings.AsrHanafi ? 1 : 0);
         asr.Changed += v => { Settings.AsrHanafi = v == 1; Save(); Refresh(); };
         c.Row("حساب العصر", null, asr);
+        var compass = new QiblaCompass { Size = new Size(150, 150) };
+        void UpdQibla() { var (la, lo) = PrayerTimes.Location(); compass.Degrees = PrayerTimes.Qibla(la, lo); }
+        UpdQibla();
+        c.Row("اتجاه القبلة", "بالدرجات من الشمال الجغرافي باتجاه عقارب الساعة. وجّه أعلى البوصلة نحو الشمال (بوصلة الهاتف مثلاً)", compass);
+        Settings.Changed -= _qiblaHook;
+        _qiblaHook = () => { if (!compass.IsDisposed) UpdQibla(); };
+        Settings.Changed += _qiblaHook;
 
         var n = Card("التنبيهات");
         n.Row("تنبيه قبل الأذان", null, Combo(new[] { 0, 5, 10, 15, 20, 30 }.Select(m => (m, m == 0 ? "بدون" : ArabicText.Num(m) + " دقيقة")), Settings.PreAdhanMinutes, v => Settings.PreAdhanMinutes = v, 140));
@@ -500,6 +510,7 @@ public class SettingsForm : Form
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         Settings.Changed -= RebuildIfThemeChanged;
+        Settings.Changed -= _qiblaHook;
         if (_open == this) _open = null;
         base.OnFormClosed(e);
     }

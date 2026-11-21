@@ -9,6 +9,7 @@ public static class Settings
     // ───── المظهر ─────
     public static string ThemeKey = Palette.DefaultKey;
     public static bool FollowWindows = false;     // رَقّ للفاتح وثغر للداكن حسب ويندوز
+    public static bool NightAuto = false;         // «ليل» من المغرب إلى الفجر، والسمة المختارة نهاراً
     public static double UiScale = 1.0;           // حجم خط الواجهة كلها (٠٫٩ – ١٫٤)
     /// <summary>مضاعِف لارتفاع السطر الطبيعي للخط (Cairo نفسه ≈ ١٫٩ من حجمه، فـ«عادي» أوسع من ١٫٧ المطلوبة)</summary>
     public static double LineSpacing = 1.0;
@@ -94,6 +95,7 @@ public static class Settings
         // الإصدار القديم كان فيه مفتاح «dark» فقط: الفاتح ← رَقّ
         ThemeKey = Database.GetSetting("theme") ?? (Database.GetSetting("dark") == "0" ? "raqq" : Palette.DefaultKey);
         FollowWindows = GetB("follow_windows", false);
+        NightAuto = GetB("night_auto", false);
         UiScale = GetD("ui_scale", 1.0, 0.9, 1.4);
         LineSpacing = GetD("line_spacing", 1.0, 0.85, 1.4);
 
@@ -160,7 +162,7 @@ public static class Settings
     {
         var kv = new Dictionary<string, string>
         {
-            ["theme"] = ThemeKey, ["follow_windows"] = B(FollowWindows), ["ui_scale"] = D(UiScale), ["line_spacing"] = D(LineSpacing),
+            ["theme"] = ThemeKey, ["follow_windows"] = B(FollowWindows), ["night_auto"] = B(NightAuto), ["ui_scale"] = D(UiScale), ["line_spacing"] = D(LineSpacing),
             ["notify"] = B(NotificationsEnabled), ["interval"] = IntervalMinutes.ToString(), ["reminder_cats"] = string.Join(",", ReminderCats),
             ["quiet"] = B(QuietEnabled), ["quiet_from"] = QuietFrom.ToString(), ["quiet_to"] = QuietTo.ToString(),
             ["sound"] = B(Sound), ["friday"] = B(FridayReminders),
@@ -191,7 +193,7 @@ public static class Settings
             "pre_adhan", "adhan_notify", "adjust", "timed_adhkar", "morning_at", "evening_at", "hijri_adjust", "diacritics",
             "verse_diacritics_off", "track_read", "show_read", "reading_time", "reading_font", "fav_enabled", "font_buttons",
             "reader_scale", "track_sections", "close_to_tray", "ramadan", "ramadan_remind", "suhoor_min", "iftar_min",
-            "ramadan_isha", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks" });
+            "ramadan_isha", "night_auto", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks" });
         RunAtStartup = false;
         Load();
         Save();
@@ -201,8 +203,20 @@ public static class Settings
     {
         string key = ThemeKey;
         if (FollowWindows) key = WindowsIsLight() ? "raqq" : Palette.DefaultKey;
+        if (NightAuto && IsNight(DateTime.Now)) key = "layl";
         Theme.P = Palette.Get(key);
         Theme.Scale = (float)UiScale;
+    }
+
+    /// <summary>ليل = بين المغرب والفجر (من المواقيت إن كانت مفعّلة، وإلا ١٨:٠٠–٠٦:٠٠)</summary>
+    public static bool IsNight(DateTime now)
+    {
+        if (PrayerEnabled)
+        {
+            try { var t = PrayerTimes.ForSettings(now.Date); return now < t[0] || now >= t[4]; }
+            catch { /* إحداثيات غير صالحة: نرجع للساعة */ }
+        }
+        return now.Hour < 6 || now.Hour >= 18;
     }
 
     static bool WindowsIsLight()

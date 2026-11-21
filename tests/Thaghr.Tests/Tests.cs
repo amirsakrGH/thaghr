@@ -216,3 +216,22 @@ public class BackupTests
         }
     }
 }
+
+public class QiblaTests
+{
+    // مراجع معروفة لاتجاه القبلة (درجات من الشمال الجغرافي)
+    [Theory]
+    [InlineData(30.0444, 31.2357, 136.1)]    // القاهرة
+    [InlineData(51.5074, -0.1278, 119.0)]    // لندن
+    [InlineData(40.7128, -74.0060, 58.5)]    // نيويورك
+    [InlineData(-6.2088, 106.8456, 295.1)]   // جاكرتا
+    public void MatchesKnownBearings(double lat, double lon, double expected) =>
+        Assert.InRange(PrayerTimes.Qibla(lat, lon), expected - 1, expected + 1);
+
+    [Fact]
+    public void DirectionNames()
+    {
+        Assert.Equal("الجنوب الشرقي", PrayerTimes.DirectionName(136));
+        Assert.Equal("الشمال", PrayerTimes.DirectionName(359));
+    }
+}
