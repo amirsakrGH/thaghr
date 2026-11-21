@@ -24,6 +24,7 @@ static class UiSnapshot
             f.Dispose();
         }
         foreach (var (name, form) in Targets()) Snap(form(), name);
+        GridCheck(dir, report);
         // قارئ الشاشة: ما يراه Narrator في كل واجهة (عدد العناصر وأول عنصرين)
         try
         {
@@ -55,6 +56,62 @@ static class UiSnapshot
         }
         catch (Exception ex) { report.AppendLine("print: " + ex.Message); }
         File.WriteAllText(Path.Combine(dir, "overlaps.txt"), report.Length == 0 ? "no overlaps\n" : report.ToString());
+    }
+
+    /// <summary>بطاقات الفهارس في كل الأقسام × أحجام النافذة × مقاييس الخط × السمات: أي نص يخرج عن بطاقته يُسجَّل</summary>
+    static void GridCheck(string dir, System.Text.StringBuilder report)
+    {
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var sections = new[] { Database.Prophets, Database.Seerah, Database.Battles, Database.Companion, Database.Kids };
+        var sizes = new[] { new Size(900, 560), new Size(1280, 720), new Size(1366, 768), new Size(1920, 1080) };
+        var scales = new[] { 0.9f, 1f, 1.25f, 1.5f, 1.75f };
+        int checks = 0, ellipsis = 0;
+        foreach (var scale in scales)
+            foreach (var size in sizes)
+            {
+                Theme.P = Palette.Get(new[] { "thaghr", "raqq", "sakina", "layl" }[checks % 4]);
+                Theme.Scale = scale;
+                bool kids = Settings.KidsMode;
+                Settings.KidsMode = true;
+                var mf = new MainForm(null) { StartPosition = FormStartPosition.Manual, Location = new Point(-6000, -6000), ShowInTaskbar = false, Size = size };
+                Settings.KidsMode = kids;
+                mf.Show(); Application.DoEvents();
+                var grid = (StoryGrid)typeof(MainForm).GetField("_grid", flags)!.GetValue(mf);
+                foreach (var sec in sections)
+                {
+                    mf.ShowSection(sec); Application.DoEvents();
+                    checks++;
+                    var tl = (TitleLabel)typeof(MainForm).GetField("_title", flags)!.GetValue(mf);
+                    int need = TextRenderer.MeasureText(tl.Text, tl.Font).Width;
+                    if (tl.Width < tl.Parent.Width - 2) report.AppendLine($"title {sec} {size.Width}x{size.Height} x{scale}: label not docked (width {tl.Width})");
+                    else if (tl.Width - tl.Reserve - 22 < Math.Min(need, 120)) report.AppendLine($"title {sec} {size.Width}x{size.Height} x{scale}: only {tl.Width - tl.Reserve - 22}px for «{tl.Text}»");
+                    foreach (var p in grid.LayoutProblems())
+                        if (p.StartsWith("ellipsis")) { ellipsis++; report.AppendLine($"grid {sec} {size.Width}x{size.Height} x{scale}: {p}"); }
+                        else report.AppendLine($"grid {sec} {size.Width}x{size.Height} x{scale}: {p}");
+                    bool shot = sec is "seerah" or "prophets" && (scale is 1f or 1.75f) && size.Width is 900 or 1366;
+                    if (shot)
+                    {
+                        using var bmp = new Bitmap(mf.Width, mf.Height);
+                        mf.DrawToBitmap(bmp, new Rectangle(Point.Empty, mf.Size));
+                        bmp.Save(Path.Combine(dir, $"grid-{sec}-{size.Width}-x{(int)(scale * 100)}.png"));
+                    }
+                }
+                // نص أطول من أي محتوى حقيقي: يجب أن يُختصر بـ «…» داخل البطاقة لا أن يخرج منها
+                string longText = string.Concat(Enumerable.Repeat("عنوان طويل جداً للتجربة ", 12));
+                grid.SetItems(new List<IndexItem> { new(1, "", longText, "عليه السلام", longText, true, false, true, 12, 0.4), new(2, "", "نوح", "", "قصير", false, true) });
+                Application.DoEvents();
+                foreach (var p in grid.LayoutProblems().Where(p => !p.StartsWith("ellipsis")))
+                    report.AppendLine($"grid long-text {size.Width}x{size.Height} x{scale}: {p}");
+                if (scale == 1.75f && size.Width == 900)
+                {
+                    using var bmp = new Bitmap(mf.Width, mf.Height);
+                    mf.DrawToBitmap(bmp, new Rectangle(Point.Empty, mf.Size));
+                    bmp.Save(Path.Combine(dir, "grid-longtext-900-x175.png"));
+                }
+                mf.Close(); mf.Dispose();
+            }
+        Theme.Scale = 1f;
+        report.AppendLine($"grid: {checks} section views checked, {ellipsis} cards shortened with … (tooltip shows full text)");
     }
 
     /// <summary>كل الأزواج المتجاورة الظاهرة التي تتقاطع حدودها (سبب تداخل التظليل)</summary>

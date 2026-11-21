@@ -17,7 +17,7 @@ public class MainForm : Form
     readonly TasbihPanel _tasbih = new() { Dock = DockStyle.Fill, Visible = false };
     readonly Panel _header = new() { Dock = DockStyle.Top, Height = 64 };
     readonly Panel _sidebar = new() { Dock = DockStyle.Right, Width = 220 };
-    readonly Label _title = new();
+    readonly TitleLabel _title = new();
     readonly TextBox _search = new();
     readonly Label _hint = new();
     readonly UiButton _back = new("→ الفهرس");
@@ -260,7 +260,7 @@ public class MainForm : Form
         _title.TextAlign = ContentAlignment.MiddleLeft;   // مع RightToLeft = Yes يصير «يسار» = يمين الشاشة
         _title.Dock = DockStyle.Top;
         _title.Height = Math.Max(56, _title.Font.Height + 22);
-        _title.Padding = new Padding(0, 0, 22, 0);
+
 
         _tabs.Dock = DockStyle.Fill;
         _tabs.RightToLeft = RightToLeft.Yes;
@@ -321,6 +321,7 @@ public class MainForm : Form
             c.VisibleChanged += (_, _) => PlaceHeaderControls();   // Visible يُقرأ false والنافذة مخفية؛ نعيد الترتيب عند الظهور
         }
         _title.Resize += (_, _) => PlaceHeaderControls();
+        _title.TextChanged += (_, _) => PlaceHeaderControls();
 
         _header.Controls.Add(_tabs);
         _header.Controls.Add(_subTabs);
@@ -330,7 +331,27 @@ public class MainForm : Form
     /// <summary>البحث في أقصى اليسار، ثم الأزرار؛ كلها في منتصف شريط العنوان عمودياً</summary>
     void PlaceHeaderControls()
     {
-        int x = 20, mid = _title.Height / 2;
+        int mid = _title.Height / 2;
+        int titleW = TextRenderer.MeasureText(_title.Text, _title.Font).Width + 24;
+        // النافذة الضيقة: تقصر عناوين الأزرار أولاً، ثم يصغر مربع البحث (حتى ١٤٠)، فيبقى العنوان مقروءاً
+        void Label(UiButton b, string text, string full)
+        {
+            b.Text = text;
+            b.AccessibleName = full;
+            b.Width = TextRenderer.MeasureText(text, b.Font).Width + 36;
+        }
+        string fav = _favOnly ? "★ كل القصص" : "☆ المفضلة فقط";
+        Label(_continue, "أكمل من حيث توقفت", "أكمل من حيث توقفت");
+        Label(_favFilter, fav, fav);
+        int Buttons() => new Control[] { _back, _continue, _favFilter }.Where(b => b.Visible).Sum(b => b.Width + 8);
+        if (_title.Width - titleW - Buttons() - 32 < 240)
+        {
+            Label(_continue, "أكمل ←", "أكمل من حيث توقفت");
+            Label(_favFilter, _favOnly ? "★ الكل" : "☆", fav);
+        }
+        int buttons = Buttons();
+        _search.Width = Math.Clamp(_title.Width - titleW - buttons - 32, 140, 240);
+        int x = 20;
         _search.Location = new Point(x, mid - _search.Height / 2);
         x += _search.Width + 12;
         foreach (var b in new Control[] { _back, _continue, _favFilter })
@@ -340,6 +361,7 @@ public class MainForm : Form
             x += b.Width + 8;
         }
         _hint.Location = new Point(x + 8, mid - _hint.Height / 2);
+        if (_title.Reserve != x + 8) { _title.Reserve = x + 8; _title.Invalidate(); }
     }
 
     readonly System.Windows.Forms.Timer _hintTimer = new() { Interval = 1800 };
@@ -471,7 +493,7 @@ public class MainForm : Form
         _continue.Visible = index && last >= 0;
         _favFilter.Visible = index && Settings.FavoritesEnabled;
         _favFilter.Text = _favOnly ? "★ كل القصص" : "☆ المفضلة فقط";
-        _favFilter.Width = TextRenderer.MeasureText(_favFilter.Text, _favFilter.Font).Width + 36;
+        PlaceHeaderControls();
         _tabs.Visible = showTabs;
         _subTabs.Visible = showSub;
         int chipH = _tabButtons[0].Height + 12;
@@ -799,5 +821,21 @@ public class MainForm : Form
     {
         if (disposing) { _hintTimer.Dispose(); _searchTimer.Dispose(); }
         base.Dispose(disposing);
+    }
+}
+
+/// <summary>عنوان الصفحة: يُرسم نصه يمين الأزرار فقط، ويُختصر بـ «…» إن ضاقت المساحة.
+/// (تغيير Padding أثناء التخطيط يوقف الإرساء أو يدخل في حلقة، فالرسم هنا لا يغيّر أي تخطيط)</summary>
+class TitleLabel : Label
+{
+    /// <summary>عرض الأزرار ومربع البحث من يسار الشاشة</summary>
+    public int Reserve;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var r = new Rectangle(Reserve, 0, Math.Max(0, Width - Reserve - 22), Height);
+        TextRenderer.DrawText(e.Graphics, Text, Font, r, ForeColor,
+            TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.RightToLeft | TextFormatFlags.SingleLine |
+            TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 }
