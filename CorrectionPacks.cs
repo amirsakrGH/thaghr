@@ -1,0 +1,113 @@
+using System.IO.Compression;
+
+namespace Thaghr;
+
+/// <summary>
+/// حزم التصحيح: ملف ‎.thaghr-pack (ملف zip بامتداد آخر) فيه ملفات قصص مصحّحة بنفس مجلدات Content:
+///   prophets/03-nuh.md، seerah/12-badr.md، kids/05.md، وquiz.txt اختيارياً.
+/// الملف المصحّح يحل محل نظيره المدمج (نفس القسم ونفس الرقم order). كل شيء يُتحقق منه قبل الحفظ.
+/// </summary>
+public static class CorrectionPacks
+{
+    public static string Dir => Path.Combine(Database.DataDir, "packs");
+    static readonly string[] Sections = { "prophets", "seerah", "kids" };
+    const long MaxPackBytes = 10_000_000, MaxEntryBytes = 1_000_000;
+
+    /// <summary>يتحقق من الحزمة كلها ويعيد ملفاتها (مسار آمن ← نص)، أو يرمي خطأ يشرح السبب. لا يكتب شيئاً</summary>
+    public static Dictionary<string, string> Validate(Stream zip)
+    {
+        var files = new Dictionary<string, string>();
+        using var archive = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true);
+        foreach (var e in archive.Entries)
+        {
+            if (e.FullName.EndsWith('/')) continue;   // مجلد
+            if (e.Length > MaxEntryBytes) throw new InvalidDataException($"الملف «{e.FullName}» كبير جداً");
+            var parts = e.FullName.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            string text = ReadLimited(e);
+            if (parts.Length == 1 && parts[0] == "quiz.txt")
+            {
+                if (Quiz.Parse(text).Count == 0) throw new InvalidDataException("ملف الأسئلة فارغ أو غير صالح");
+                files["quiz.txt"] = text;
+                continue;
+            }
+            // مسار بمجلد واحد معروف واسم ملف ‎.md فقط: لا «..» ولا مسارات أعمق (تمنع الكتابة خارج المجلد)
+            if (parts.Length != 2 || !Sections.Contains(parts[0]) || !parts[1].EndsWith(".md") || parts[1].Contains(".."))
+                throw new InvalidDataException($"ملف غير مسموح في الحزمة: «{e.FullName}»");
+            if (ContentFiles.Parse(parts[0], text) == null)
+                throw new InvalidDataException($"الملف «{e.FullName}» ينقصه العنوان أو الرقم (title / order) أو الفاصل ---");
+            files[parts[0] + "/" + Path.GetFileName(parts[1])] = text;
+        }
+        if (files.Count == 0) throw new InvalidDataException("الحزمة لا تحتوي أي ملف تصحيح");
+        return files;
+    }
+
+    /// <summary>قراءة ملف من الحزمة بحد أقصى حقيقي (لا نثق بالحجم المكتوب في رأس الـ zip)</summary>
+    static string ReadLimited(ZipArchiveEntry e)
+    {
+        using var src = e.Open();
+        using var ms = new MemoryStream();
+        var buf = new byte[81920];
+        int n;
+        while ((n = src.Read(buf, 0, buf.Length)) > 0)
+        {
+            if (ms.Length + n > MaxEntryBytes) throw new InvalidDataException($"الملف «{e.FullName}» كبير جداً");
+            ms.Write(buf, 0, n);
+        }
+        return System.Text.Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length).TrimStart('﻿');
+    }
+
+    /// <summary>استيراد حزمة: تحقق كامل أولاً، ثم حفظ الملفات (تحل محل تصحيحات سابقة بنفس الاسم)، ثم إعادة تحميل المحتوى</summary>
+    public static int Import(string path)
+    {
+        if (new FileInfo(path).Length > MaxPackBytes) throw new InvalidDataException("الحزمة كبيرة جداً");
+        Dictionary<string, string> files;
+        using (var fs = File.OpenRead(path)) files = Validate(fs);
+        foreach (var (rel, text) in files)
+        {
+            string target = Path.Combine(Dir, rel.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.WriteAllText(target, text, System.Text.Encoding.UTF8);
+        }
+        Database.ReloadContent();
+        Quiz.Reset();
+        return files.Count;
+    }
+
+    public static void RemoveAll()
+    {
+        if (Directory.Exists(Dir)) Directory.Delete(Dir, recursive: true);
+        Database.ReloadContent();
+        Quiz.Reset();
+    }
+
+    public static int Count => Directory.Exists(Dir) ? Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).Length : 0;
+
+    /// <summary>بصمة الملفات المثبتة (تتغير إن أضيف تصحيح أو حُذف) لتُعاد تعبئة المحتوى تلقائياً</summary>
+    public static string Signature() => !Directory.Exists(Dir) ? "" :
+        string.Join(";", Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).OrderBy(f => f)
+            .Select(f => { var i = new FileInfo(f); return $"{i.Name}:{i.Length}:{i.LastWriteTimeUtc.Ticks}"; }))
+        is var s ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s)))[..16] : "";   // string.GetHashCode يتغير بين التشغيلات
+
+    /// <summary>ملفات القصص المصحّحة المثبتة (القسم من اسم المجلد)</summary>
+    public static IEnumerable<ContentFiles.Doc> Docs()
+    {
+        foreach (var sec in Sections)
+        {
+            string dir = Path.Combine(Dir, sec);
+            if (!Directory.Exists(dir)) continue;
+            foreach (var f in Directory.GetFiles(dir, "*.md").OrderBy(f => f))
+            {
+                ContentFiles.Doc d = null;
+                try { d = ContentFiles.Parse(sec, File.ReadAllText(f, System.Text.Encoding.UTF8)); }
+                catch (Exception ex) { Log.Error("Pack " + f, ex); }
+                if (d != null) yield return d;
+            }
+        }
+    }
+
+    public static string QuizOverride()
+    {
+        string f = Path.Combine(Dir, "quiz.txt");
+        return File.Exists(f) ? File.ReadAllText(f, System.Text.Encoding.UTF8) : null;
+    }
+}

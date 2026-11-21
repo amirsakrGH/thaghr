@@ -473,6 +473,34 @@ public class SettingsForm : Form
         };
         b.Row("استيراد", "يستبدل بياناتك الحالية (تُطلب موافقتك أولاً)", imp);
 
+        var cp = Card("حزم التصحيح");
+        var cpInfo = cp.Row("التصحيحات المثبتة: " + ArabicText.Num(CorrectionPacks.Count), "يرسلها مراجع شرعي ملفاً واحداً ‎.thaghr-pack لتصحيح نص قصة دون إعادة بناء البرنامج", null);
+        var cpImport = new UiButton("استيراد حزمة تصحيح…");
+        cpImport.Click += (_, _) =>
+        {
+            using var dlg = new OpenFileDialog { Filter = "حزمة تصحيح ثغر (*.thaghr-pack)|*.thaghr-pack" };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                int n = CorrectionPacks.Import(dlg.FileName);
+                Settings.Save();   // يحدّث النافذة الرئيسية بالنص الجديد
+                ((Label)cpInfo.Controls[0]).Text = "التصحيحات المثبتة: " + ArabicText.Num(CorrectionPacks.Count);
+                Info($"تم تثبيت {ArabicText.Num(n)} ملف تصحيح.");
+            }
+            catch (InvalidDataException ex) { Info("لم تُثبَّت الحزمة: " + ex.Message); }
+            catch (Exception ex) { Log.Error("Pack import", ex); Info("تعذّر فتح الحزمة. تأكد أنها ملف ‎.thaghr-pack صحيح."); }
+        };
+        cp.Row("إضافة تصحيح", "يُتحقق من الحزمة كاملة قبل تثبيتها، ولا يُقبل إلا ملفات القصص والأسئلة", cpImport);
+        var cpRemove = new UiButton("إزالة كل التصحيحات");
+        cpRemove.Click += (_, _) =>
+        {
+            if (!Confirm("سيعود نص القصص كما جاء مع البرنامج. متأكد؟")) return;
+            CorrectionPacks.RemoveAll();
+            Settings.Save();
+            ((Label)cpInfo.Controls[0]).Text = "التصحيحات المثبتة: " + ArabicText.Num(CorrectionPacks.Count);
+        };
+        cp.Row("العودة للنص الأصلي", null, cpRemove);
+
         var d = Card("مكان البيانات");
         d.Row(Database.DataDir, "كل بياناتك هنا فقط، على جهازك. لا يُرسل شيء إلى الإنترنت.", null);
     }

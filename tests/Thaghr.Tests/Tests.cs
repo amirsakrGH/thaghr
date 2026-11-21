@@ -292,3 +292,55 @@ public class QuizTests
         Assert.Equal(1, all[("x", 1)][0].Correct);
     }
 }
+
+public class CorrectionPackTests
+{
+    static MemoryStream Zip(params (string Name, string Text)[] files)
+    {
+        var ms = new MemoryStream();
+        using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (n, t) in files)
+                using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(t);
+        ms.Position = 0;
+        return ms;
+    }
+
+    const string Good = "title: نوح\norder: 3\n---\n## فصل\nنص";
+
+    [Fact]
+    public void AcceptsStoryAndQuiz()
+    {
+        var files = CorrectionPacks.Validate(Zip(("prophets/03-nuh.md", Good), ("quiz.txt", "@ prophets 3\n? س\n+ نعم\n- لا\n")));
+        Assert.Equal(2, files.Count);
+        Assert.Contains("prophets/03-nuh.md", files.Keys);
+    }
+
+    [Theory]
+    [InlineData("../evil.md")]
+    [InlineData("prophets/../../evil.md")]
+    [InlineData("prophets/x/03.md")]
+    [InlineData("other/03.md")]
+    [InlineData("prophets/run.exe")]
+    public void RejectsUnsafePaths(string name) =>
+        Assert.Throws<InvalidDataException>(() => CorrectionPacks.Validate(Zip((name, Good))));
+
+    [Fact]
+    public void RejectsWholePackIfOneFileIsBroken() =>
+        Assert.Throws<InvalidDataException>(() => CorrectionPacks.Validate(Zip(("prophets/03.md", Good), ("seerah/01.md", "بلا رأس"))));
+
+    [Fact]
+    public void InstalledFixReplacesEmbeddedStory()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-pack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(Path.Combine(dir, "packs", "seerah"));
+            File.WriteAllText(Path.Combine(dir, "packs", "seerah", "01.md"), "title: تصحيح\norder: 1\n---\nنص مصحّح");
+            var doc = ContentFiles.All().Single(d => d.Section == "seerah" && d.Order == 1);
+            Assert.Equal("نص مصحّح", doc.Body);
+            Assert.NotEqual("", CorrectionPacks.Signature());
+        }
+        finally { Database.DataDir = old; Directory.Delete(dir, true); }
+    }
+}

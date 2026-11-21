@@ -8,7 +8,10 @@ public static class Quiz
     static Dictionary<(string, int), List<Question>> _all;
 
     public static List<Question> For(string section, int ord) =>
-        (_all ??= Parse(ReadResource())).GetValueOrDefault((section, ord)) ?? new List<Question>();
+        (_all ??= Parse(CorrectionPacks.QuizOverride() ?? ReadResource())).GetValueOrDefault((section, ord)) ?? new List<Question>();
+
+    /// <summary>بعد تثبيت حزمة تصحيح فيها أسئلة</summary>
+    public static void Reset() => _all = null;
 
     static string ReadResource()
     {

@@ -18,7 +18,15 @@ public static class ContentFiles
 {
     public record Doc(string Section, int Order, string Title, string Subtitle, string Group, string Sources, string Body);
 
+    /// <summary>المحتوى المدمج، وكل ملف من حزم التصحيح يحل محل نظيره (نفس القسم ونفس الرقم)</summary>
     public static IEnumerable<Doc> All()
+    {
+        var packs = CorrectionPacks.Docs().ToDictionary(d => (d.Section, d.Order));
+        foreach (var d in Embedded()) yield return packs.Remove((d.Section, d.Order), out var fix) ? fix with { Title = d.Section == Database.Prophets ? d.Title : fix.Title } : d;
+        foreach (var extra in packs.Values) yield return extra;   // ملف جديد بلا نظير مدمج
+    }
+
+    static IEnumerable<Doc> Embedded()
     {
         var asm = typeof(ContentFiles).Assembly;
         foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("Thaghr.Content.") && n.EndsWith(".md")).OrderBy(n => n))

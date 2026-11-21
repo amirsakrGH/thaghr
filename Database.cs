@@ -17,8 +17,15 @@ public static class Database
     public const string Reminder = "reminder";
 
     static string _connStr;
-    /// <summary>يتغير مع كل بناء جديد للبرنامج، فيُعاد نسخ المحتوى المدمج تلقائياً بعد أي تحديث (لا حاجة لتذكّر رفع رقم)</summary>
-    static readonly string ContentVersion = "9:" + typeof(Database).Assembly.ManifestModule.ModuleVersionId.ToString("N");
+    /// <summary>يتغير مع كل بناء جديد ومع كل حزمة تصحيح، فيُعاد نسخ المحتوى تلقائياً</summary>
+    static string ContentVersion => "9:" + typeof(Database).Assembly.ManifestModule.ModuleVersionId.ToString("N") + ":" + CorrectionPacks.Signature();
+
+    /// <summary>إعادة تعبئة المحتوى الآن (بعد تثبيت حزمة تصحيح أو إزالتها)</summary>
+    public static void ReloadContent()
+    {
+        SetSetting("content_version", "");
+        Init();
+    }
 
     /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
     /// <summary>قابل للتغيير للاختبارات فقط (مجلد مؤقت بدلاً من بيانات المستخدم الحقيقية)</summary>
