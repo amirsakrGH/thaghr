@@ -67,7 +67,93 @@ public abstract class ScrollCanvas : Control
         g.Clear(Theme.Bg);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         DrawContent(g);
+        DrawAccFocus(g);
         DrawBar(g);
+    }
+
+    // ───────────── قارئ الشاشة والتنقل بلوحة المفاتيح بين العناصر ─────────────
+
+    /// <summary>عناصر يقرؤها قارئ الشاشة (الاسم + المستطيل بإحداثيات المحتوى). فارغة = تنقل بالتمرير فقط</summary>
+    protected virtual IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() => Array.Empty<(string, Rectangle)>();
+
+    /// <summary>Enter على العنصر المحدد (فتح قصة، نسخ ذكر…)</summary>
+    protected virtual void AccActivate(int index) { }
+
+    int _acc = -1;
+
+    /// <summary>ينقل التحديد إلى عنصر، يُظهره، ويُبلغ قارئ الشاشة ليقرأه</summary>
+    void MoveAcc(int index)
+    {
+        var items = AccItems();
+        if (items.Count == 0) return;
+        _acc = Math.Clamp(index, 0, items.Count - 1);
+        var r = items[_acc].Bounds;
+        if (r.Top < _scrollY || r.Bottom > _scrollY + Height) ScrollTo(r.Top - Math.Max(0, (Height - r.Height) / 3));
+        Invalidate();
+        AccessibilityNotifyClients(AccessibleEvents.Focus, _acc);
+        AccessibilityNotifyClients(AccessibleEvents.Selection, _acc);
+    }
+
+    protected override void OnGotFocus(EventArgs e)
+    {
+        base.OnGotFocus(e);
+        var items = AccItems();
+        if (items.Count == 0) return;
+        // أول عنصر ظاهر على الشاشة
+        int first = 0;
+        for (int i = 0; i < items.Count; i++) if (items[i].Bounds.Bottom > _scrollY) { first = i; break; }
+        MoveAcc(_acc >= 0 && _acc < items.Count ? _acc : first);
+    }
+
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+    /// <summary>حلقة تركيز حول العنصر المحدد (عند استعمال لوحة المفاتيح فقط)</summary>
+    void DrawAccFocus(Graphics g)
+    {
+        if (!Focused || !ShowFocusCues || _acc < 0) return;
+        var items = AccItems();
+        if (_acc >= items.Count) return;
+        var r = items[_acc].Bounds;
+        r.Offset(0, -_scrollY);
+        r.Inflate(3, 3);
+        using var pen = new Pen(Theme.Gold, 2f) { DashStyle = DashStyle.Dot };
+        using var path = Theme.RoundRect(r, Ui.Radius + 2);
+        g.DrawPath(pen, path);
+    }
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new CanvasAccessible(this);
+
+    sealed class CanvasAccessible : ControlAccessibleObject
+    {
+        readonly ScrollCanvas _c;
+        public CanvasAccessible(ScrollCanvas c) : base(c) => _c = c;
+        public override AccessibleRole Role => AccessibleRole.List;
+        public override int GetChildCount() => _c.AccItems().Count;
+        public override AccessibleObject GetChild(int index) =>
+            index >= 0 && index < _c.AccItems().Count ? new ItemAccessible(_c, this, index) : null;
+        public override AccessibleObject GetFocused() => _c._acc >= 0 && _c._acc < GetChildCount() ? GetChild(_c._acc) : base.GetFocused();
+        public override AccessibleObject GetSelected() => GetFocused();
+    }
+
+    sealed class ItemAccessible : AccessibleObject
+    {
+        readonly ScrollCanvas _c;
+        readonly AccessibleObject _parent;
+        readonly int _i;
+        public ItemAccessible(ScrollCanvas c, AccessibleObject parent, int i) { _c = c; _parent = parent; _i = i; }
+        public override string Name => _c.AccItems()[_i].Name;
+        public override AccessibleRole Role => AccessibleRole.ListItem;
+        public override AccessibleObject Parent => _parent;
+        public override AccessibleStates State =>
+            AccessibleStates.Focusable | AccessibleStates.Selectable |
+            (_i == _c._acc && _c.Focused ? AccessibleStates.Focused | AccessibleStates.Selected : 0);
+        public override Rectangle Bounds
+        {
+            get { var r = _c.AccItems()[_i].Bounds; r.Offset(0, -_c._scrollY); return _c.RectangleToScreen(r); }
+        }
+        public override string DefaultAction => "فتح";
+        public override void DoDefaultAction() => _c.AccActivate(_i);
+        public override void Select(AccessibleSelection flags) => _c.MoveAcc(_i);
     }
 
     Rectangle Thumb()
@@ -122,11 +208,19 @@ public abstract class ScrollCanvas : Control
     }
 
     protected override bool IsInputKey(Keys keyData) =>
-        keyData is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End || base.IsInputKey(keyData);
+        keyData is Keys.Up or Keys.Down or Keys.Enter or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End || base.IsInputKey(keyData);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        // إن كان للواجهة عناصر: الأسهم تنتقل عنصراً عنصراً (ويقرؤه قارئ الشاشة)، و Enter يفتحه
+        if (AccItems().Count > 0)
+            switch (e.KeyCode)
+            {
+                case Keys.Down: MoveAcc(_acc + 1); return;
+                case Keys.Up: MoveAcc(_acc - 1); return;
+                case Keys.Enter when _acc >= 0: AccActivate(_acc); return;
+            }
         switch (e.KeyCode)
         {
             case Keys.Down: ScrollTo(_scrollY + 60); break;

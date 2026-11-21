@@ -77,12 +77,14 @@ public class HomeView : ScrollCanvas
         if (e.Button == MouseButtons.Left && h >= 0) _links[h].Go();
     }
 
-    protected override bool IsInputKey(Keys k) => k == Keys.Enter || base.IsInputKey(k);
-    protected override void OnKeyDown(KeyEventArgs e)
+    // قارئ الشاشة: كل بطاقة عنصر، و Enter ينفّذ زرها
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+        _layout.Select(l => (string.Join(". ", new[] { l.S.Title, l.S.Body, l.S.Note, l.S.Action == null ? null : "زر: " + l.S.Action.Label }
+                                .Where(t => !string.IsNullOrEmpty(t))), new Rectangle(CardX, l.Y, CardW, l.H))).ToList();
+
+    protected override void AccActivate(int index)
     {
-        base.OnKeyDown(e);
-        // Enter يفتح أول رابط ظاهر (قصة اليوم / أكمل القراءة)
-        if (e.KeyCode == Keys.Enter && _links.Count > 0) _links[0].Go();
+        if (index < _layout.Count) _layout[index].S.Action?.Go();
     }
 
     protected override void DrawContent(Graphics g)

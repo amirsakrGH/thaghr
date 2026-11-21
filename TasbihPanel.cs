@@ -109,6 +109,9 @@ public class TasbihPanel : Panel
     void Increment()
     {
         _count++;
+        // قارئ الشاشة يعلن العدد الجديد
+        AccessibleName = $"السبحة: {Dhikrs[_dhikr].Text}، العدد {_count}، اليوم {_today + 1} من {_goal}";
+        AccessibilityNotifyClients(AccessibleEvents.NameChange, -1);
         _today++;
         _week[^1] = _today;
         if (++_unsaved >= 10) Flush();

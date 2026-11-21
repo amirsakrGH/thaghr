@@ -24,6 +24,36 @@ static class UiSnapshot
             f.Dispose();
         }
         foreach (var (name, form) in Targets()) Snap(form(), name);
+        // قارئ الشاشة: ما يراه Narrator في كل واجهة (عدد العناصر وأول عنصرين)
+        try
+        {
+            var mf = new MainForm(null) { StartPosition = FormStartPosition.Manual, Location = new Point(-6000, -6000), ShowInTaskbar = false };
+            mf.Show(); Application.DoEvents();
+            void Acc(string label, string field)
+            {
+                var c = (Control)typeof(MainForm).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(mf);
+                var a = c.AccessibilityObject;
+                report.AppendLine($"acc {label}: role={a.Role} items={a.GetChildCount()}");
+                for (int i = 0; i < Math.Min(2, a.GetChildCount()); i++) report.AppendLine($"   [{i}] {a.GetChild(i).Role}: {a.GetChild(i).Name?[..Math.Min(80, a.GetChild(i).Name.Length)]}");
+            }
+            Acc("home", "_home");
+            mf.ShowSection(Database.Prophets); Application.DoEvents(); Acc("index", "_grid");
+            typeof(MainForm).GetMethod("OpenAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(mf, new object[] { Database.Prophets, 3, null, false });
+            Application.DoEvents(); Acc("reader", "_reader");
+            mf.ShowSection(Database.Adhkar); Application.DoEvents(); Acc("adhkar", "_view");
+            mf.Close(); mf.Dispose();
+        }
+        catch (Exception ex) { report.AppendLine("acc: " + ex); }
+        // طباعة فصل كامل إلى PDF (يتحقق أن الطباعة تعمل فعلاً)
+        try
+        {
+            var mf = new MainForm(null);
+            typeof(MainForm).GetMethod("OpenAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(mf, new object[] { Database.Prophets, 3, null, false });
+            var reader = (StoryReader)typeof(MainForm).GetField("_reader", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(mf);
+            reader.Print(-1, Path.Combine(Path.GetFullPath(dir), "print-nuh.pdf"));
+            mf.Dispose();
+        }
+        catch (Exception ex) { report.AppendLine("print: " + ex.Message); }
         File.WriteAllText(Path.Combine(dir, "overlaps.txt"), report.Length == 0 ? "no overlaps\n" : report.ToString());
     }
 

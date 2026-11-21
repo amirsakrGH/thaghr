@@ -10,6 +10,20 @@ public class StoryGrid : ScrollCanvas
     const int Pad = 24, Gap = 16, CardH = 176, MinCardW = 210, HeaderH = 46;
 
     List<IndexItem> _items = new();
+
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+        _cards.Select(c =>
+        {
+            var it = _items[c.Index];
+            var parts = new List<string> { it.Title, it.Caption, it.Subtitle };
+            if (it.Read) parts.Add("مقروءة");
+            else if (it.Pct > 0.01) parts.Add($"قرأت {Math.Round(it.Pct * 100)} بالمئة");
+            if (it.Minutes > 0) parts.Add($"نحو {it.Minutes} {(it.Minutes <= 10 ? "دقائق" : "دقيقة")}");
+            if (it.Fav) parts.Add("في المفضلة");
+            return (string.Join(". ", parts.Where(p => !string.IsNullOrEmpty(p))), c.R);
+        }).ToList();
+
+    protected override void AccActivate(int index) { if (index < _items.Count) Selected?.Invoke(_items[index]); }
     readonly List<(Rectangle R, int Index)> _cards = new();
     readonly List<(Rectangle R, string Text)> _headers = new();
     int _hover = -1;

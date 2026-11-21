@@ -35,7 +35,7 @@ public class StoryReader : ScrollCanvas
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool FocusMode { get; set; }
     bool _isFav;
 
-    enum Tool { Fav, Plus, Minus, Chapters, Diacritics, Focus }
+    enum Tool { Fav, Plus, Minus, Chapters, Diacritics, Focus, Print }
     readonly Dictionary<Tool, Rectangle> _tools = new();
     Tool? _hoverTool;
 
@@ -252,6 +252,12 @@ public class StoryReader : ScrollCanvas
     }
 
     /// <summary>عرض العمود: نحو ٧٠ حرفاً عربياً في السطر (يتبع حجم الخط)</summary>
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+        _blocks.Select((b, i) => ((b.Kind switch
+        {
+            Kind.Chapter => "فصل: ", Kind.Sub => "عنوان: ", Kind.Verse => "آية: ", Kind.Hadith => "اقتباس: ", Kind.Sources => "", _ => "",
+        }) + b.Text + (_marks.ContainsKey(i) ? ". عليها علامة" : ""), new Rectangle(ColX, b.Y, ColW, b.H))).ToList();
+
     int ColW => Math.Max(260, Math.Min((int)(_bodyFont.SizeInPoints * 96 / 72 * 34), Viewport.Width - 2 * Pad));
     int ColX => Viewport.X + (Viewport.Width - ColW) / 2;
 
@@ -331,6 +337,7 @@ public class StoryReader : ScrollCanvas
         if (_blocks.Any(b => b.Kind == Kind.Chapter)) Add(Tool.Chapters, 118);
         if (ShowFav) Add(Tool.Fav, 120);
         Add(Tool.Diacritics, 92);
+        Add(Tool.Print, 86);
         Add(Tool.Focus, FocusMode ? 128 : 112);
         if (ShowFontButtons) { Add(Tool.Plus, 44); Add(Tool.Minus, 44); }
     }
@@ -360,6 +367,7 @@ public class StoryReader : ScrollCanvas
         Tool.Chapters => "☰ الفصول",
         Tool.Diacritics => Settings.ShowDiacritics ? "التشكيل ✓" : "التشكيل",
         Tool.Focus => FocusMode ? "✕ إنهاء التركيز" : "⛶ وضع التركيز",
+        Tool.Print => "🖨 طباعة",
         _ => "",
     };
 
@@ -474,6 +482,7 @@ public class StoryReader : ScrollCanvas
             case Tool.Chapters: ShowChapters(); return;
             case Tool.Diacritics: DiacriticsToggled?.Invoke(); return;
             case Tool.Focus: FocusToggled?.Invoke(); return;
+            case Tool.Print: ShowPrintMenu(); return;
         }
         if (e.Y <= Strip) return;
         switch (BtnAt(e.Location))
@@ -482,6 +491,35 @@ public class StoryReader : ScrollCanvas
             case 1: Index?.Invoke(); break;
             case 2: Next?.Invoke(); break;
         }
+    }
+
+    /// <summary>طباعة الفصل الحالي أو القصة كاملة (والحفظ PDF من نافذة الطباعة)</summary>
+    void ShowPrintMenu()
+    {
+        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
+        int cur = _blocks.FindLastIndex(b => b.Kind == Kind.Chapter && b.Y <= ScrollY + Strip + 40);
+        if (cur >= 0)
+            menu.Items.Add(new ToolStripMenuItem("طباعة الفصل الحالي: " + _blocks[cur].Text, null, (_, _) => Print(chapterFrom: cur)) { ForeColor = Theme.Text });
+        menu.Items.Add(new ToolStripMenuItem("طباعة القصة كاملة", null, (_, _) => Print(chapterFrom: -1)) { ForeColor = Theme.Text });
+        menu.Items.Add(new ToolStripMenuItem("للحفظ PDF اختر «Microsoft Print to PDF» كطابعة") { Enabled = false });
+        menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
+        var r = _tools[Tool.Print];
+        menu.Show(this, new Point(r.Right, r.Bottom + 2), ToolStripDropDownDirection.BelowLeft);
+    }
+
+    internal void Print(int chapterFrom, string pdfPath = null)
+    {
+        if (_story == null) return;
+        IEnumerable<Block> range = _blocks;
+        if (chapterFrom >= 0)
+            range = _blocks.Skip(chapterFrom).TakeWhile((b, i) => i == 0 || b.Kind != Kind.Chapter);
+        var blocks = range.Select(b => new StoryPrinter.Block(b.Text, b.Kind switch
+        {
+            Kind.Chapter => StoryPrinter.Style.Chapter, Kind.Sub => StoryPrinter.Style.Sub, Kind.Verse => StoryPrinter.Style.Verse,
+            Kind.Hadith => StoryPrinter.Style.Quote, Kind.Sources => StoryPrinter.Style.Sources, _ => StoryPrinter.Style.Para,
+        })).ToList();
+        if (chapterFrom < 0 && SrcLine().Length > 0) blocks.Add(new(SrcLine(), StoryPrinter.Style.Sources));
+        StoryPrinter.Print(FindForm(), _story.Title, _story.Subtitle, blocks, pdfPath);
     }
 
     /// <summary>فهرس الفصول: قائمة بالعناوين ووقت قراءة كل فصل، والنقر ينقل إليه</summary>

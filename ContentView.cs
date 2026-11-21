@@ -76,6 +76,18 @@ public class ContentView : ScrollCanvas
         return _cards.FirstOrDefault(k => y >= k.Y && y <= k.Y + k.H);
     }
 
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+        _cards.Select(c => (c.Title + ". " + c.Body + (c.Source.Length > 0 ? ". " + c.Source : "") + (_favs.Contains(c.Item.Id) ? ". في المفضلة" : ""),
+                            new Rectangle(CardX, c.Y, CardW, c.H))).ToList();
+
+    /// <summary>Enter: يفتح القصة أو العلامة، وإلا ينسخ الذكر</summary>
+    protected override void AccActivate(int index)
+    {
+        if (index >= _cards.Count) return;
+        var c = _cards[index];
+        if (Openable(c.Item)) Opened?.Invoke(c.Item); else Copy(c);
+    }
+
     void Copy(Card c)
     {
         try
