@@ -232,8 +232,8 @@ Also added: «وضع التركيز» (distraction-free reading), a chapter inde
 
 | File | Size |
 |---|---|
-| `installer/Output/Thaghr_Setup_v2.0.0.exe` (x64, **share this one**) | **33.9 MB** |
-| `installer/Output/Thaghr_Setup_v2.0.0_x86.exe` (old 32-bit PCs) | 31.0 MB |
+| `installer/Output/Thaghr_Setup_v2.1.0.exe` (x64, **share this one**) | **33.9 MB** |
+| `installer/Output/Thaghr_Setup_v2.1.0_x86.exe` (old 32-bit PCs) | 31.0 MB |
 | `publish/x64/Thaghr.exe` (portable, no install) | 106.7 MB |
 | `publish/x86/Thaghr.exe` | 100.3 MB |
 

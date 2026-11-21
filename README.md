@@ -33,7 +33,7 @@ It works **100% offline**: no internet, no accounts, no telemetry. Everything (c
 
 ## Install
 
-1. Run `Thaghr_Setup_v2.0.0.exe` (no administrator rights needed).
+1. Run `Thaghr_Setup_v2.1.0.exe` (no administrator rights needed).
 2. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. This appears because the installer isn't code-signed yet.
 3. Choose the optional desktop shortcut or «تشغيل مع بدء الويندوز».
 
