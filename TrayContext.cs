@@ -89,9 +89,9 @@ public class TrayContext : ApplicationContext
 
     void OnSettingsChanged()
     {
-        _timer.Stop();
-        _timer.Interval = Settings.IntervalMinutes * 60 * 1000;
-        _timer.Start();
+        // إعادة تشغيل المؤقت تبدأ العدّ من الصفر، فنفعلها فقط إذا تغيّر الفاصل نفسه
+        int interval = Settings.IntervalMinutes * 60 * 1000;
+        if (_timer.Interval != interval) { _timer.Stop(); _timer.Interval = interval; _timer.Start(); }
         ScheduleNext();
         StyleMenu();
 
@@ -111,12 +111,12 @@ public class TrayContext : ApplicationContext
 
     // ───────────── الإشعارات ─────────────
 
-    static bool InQuietHours(DateTime t)
-    {
-        if (!Settings.QuietEnabled || Settings.QuietFrom == Settings.QuietTo) return false;
-        int m = t.Hour * 60 + t.Minute, a = Settings.QuietFrom, b = Settings.QuietTo;
-        return a < b ? m >= a && m < b : m >= a || m < b;   // الفترة قد تعبر منتصف الليل
-    }
+    static bool InQuietHours(DateTime t) =>
+        Settings.QuietEnabled && IsQuiet(t.Hour * 60 + t.Minute, Settings.QuietFrom, Settings.QuietTo);
+
+    /// <summary>هل الدقيقة m (من بداية اليوم) داخل الفترة [from, to)؟ الفترة قد تعبر منتصف الليل</summary>
+    public static bool IsQuiet(int m, int from, int to) =>
+        from != to && (from < to ? m >= from && m < to : m >= from || m < to);
 
     bool Silenced => DateTime.Now < _snoozeUntil || InQuietHours(DateTime.Now);
 

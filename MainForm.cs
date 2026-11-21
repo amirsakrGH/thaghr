@@ -282,7 +282,13 @@ public class MainForm : Form
         _search.RightToLeft = RightToLeft.Yes;
         _search.PlaceholderText = "ابحث في كل الأقسام… (Ctrl+F)";
         _search.AccessibleName = "بحث";
-        _search.TextChanged += (_, _) => LoadItems();
+        // البحث بعد توقف الكتابة ٣٠٠ مللي ثانية، لا مع كل حرف (يمر على كل نصوص القصص)
+        _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); LoadItems(); };
+        _search.TextChanged += (_, _) =>
+        {
+            _searchTimer.Stop();
+            if (_search.Text.Trim().Length < 2) LoadItems(); else _searchTimer.Start();
+        };
 
         _hint.AutoSize = true;
         _hint.Font = Theme.Font(10f);
@@ -327,6 +333,7 @@ public class MainForm : Form
     }
 
     readonly System.Windows.Forms.Timer _hintTimer = new() { Interval = 1800 };
+    readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 300 };
 
     void FlashHint(string text)
     {
@@ -715,7 +722,7 @@ public class MainForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _hintTimer.Dispose();
+        if (disposing) { _hintTimer.Dispose(); _searchTimer.Dispose(); }
         base.Dispose(disposing);
     }
 }

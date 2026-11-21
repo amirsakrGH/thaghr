@@ -20,7 +20,8 @@ public static class Database
     static readonly string ContentVersion = "9:" + typeof(Database).Assembly.ManifestModule.ModuleVersionId.ToString("N");
 
     /// <summary>بيانات المستخدم (الإعدادات والتقدم والمفضلة) في مجلد المستخدم القابل للكتابة، لا في Program Files</summary>
-    public static readonly string DataDir =
+    /// <summary>قابل للتغيير للاختبارات فقط (مجلد مؤقت بدلاً من بيانات المستخدم الحقيقية)</summary>
+    public static string DataDir { get; set; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Thaghr");
     static string DbPath => Path.Combine(DataDir, "thaghr.db");
     static readonly string OldDbPath =

@@ -154,3 +154,65 @@ public class RamadanAndPlanTests
         Assert.Equal(new DateTime(2026, 11, 22), ReadingPlan.DueDate(start, 2, 7));
     }
 }
+
+public class QuietHoursTests
+{
+    [Theory]
+    [InlineData(23 * 60 + 30, true)]   // ٢٣:٣٠ داخل ٢٣:٠٠–٠٧:٠٠
+    [InlineData(6 * 60 + 59, true)]
+    [InlineData(7 * 60, false)]        // النهاية غير مشمولة
+    [InlineData(12 * 60, false)]
+    public void CrossesMidnight(int minute, bool quiet) => Assert.Equal(quiet, TrayContext.IsQuiet(minute, 23 * 60, 7 * 60));
+
+    [Fact]
+    public void SameDayWindowAndEmptyWindow()
+    {
+        Assert.True(TrayContext.IsQuiet(13 * 60, 12 * 60, 14 * 60));
+        Assert.False(TrayContext.IsQuiet(15 * 60, 12 * 60, 14 * 60));
+        Assert.False(TrayContext.IsQuiet(15 * 60, 9 * 60, 9 * 60));   // من = إلى: لا هدوء
+    }
+}
+
+/// <summary>قاعدة بيانات مؤقتة (لا تمس بيانات المستخدم): تصدير ← تغيير ← استيراد ← نفس البيانات</summary>
+public class BackupTests
+{
+    [Fact]
+    public void ExportThenImportRestoresUserData()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "thaghr-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(Path.Combine(dir, "thaghr.db"), Array.Empty<byte>());   // ملف فارغ: لا ترحيل من بيانات حقيقية
+        Database.DataDir = dir;
+        try
+        {
+            Assert.True(Database.TryInit());
+            Database.SetFav(Database.Prophets, 3, true);
+            Database.SaveReading(Database.Prophets, 3, 0.5);
+            Database.AddBookmark(Database.Prophets, 3, 4, "نص الفقرة");
+            Database.SetSetting("interval", "15");
+            string file = Path.Combine(dir, "backup.thaghr.json");
+            Database.Export(file);
+
+            Database.ClearFavorites();
+            Database.SetSetting("interval", "60");
+            Database.SaveReading(Database.Prophets, 3, 0.9);
+
+            Database.Import(file);
+            Assert.Contains(3, Database.FavSet(Database.Prophets));
+            Assert.Equal("15", Database.GetSetting("interval"));
+            Assert.Equal(0.5, Database.GetReading(Database.Prophets, 3).Pos, 3);
+            Assert.Single(Database.Bookmarks());
+
+            // ملف ليس نسخة احتياطية: يُرفض ولا يتغير شيء
+            string bad = Path.Combine(dir, "bad.json");
+            File.WriteAllText(bad, "{\"hello\":1}");
+            Assert.Throws<InvalidDataException>(() => Database.Import(bad));
+            Assert.Equal("15", Database.GetSetting("interval"));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+}
