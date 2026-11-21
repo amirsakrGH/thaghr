@@ -47,6 +47,9 @@ public static class StoryData
         else
             foreach (var s in SeerahData.All()) yield return s;
         foreach (var c in CompanionData.All()) yield return c;
+        // قصص الأطفال المبسّطة (Content/kids)
+        foreach (var f in files.Where(f => f.Section == Database.Kids).OrderBy(f => f.Order))
+            yield return S(Database.Kids, f.Order, "", f.Title, f.Subtitle, f.Body, f.Sources);
 
         // مواقف قصيرة قديمة في الأخلاق النبوية تُحفظ كمجموعة أخيرة ضمن السيرة
         string[] keep = { "وصية الجيش", "الرفق بالأعرابي", "الشورى في بدر", "الشجاعة", "الوفاء بالعهد", "ثمامة", "اختيار الأيسر", "الرحمة بالأطفال" };

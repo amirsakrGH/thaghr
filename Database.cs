@@ -13,6 +13,7 @@ public static class Database
     public const string Prophets = "prophets";
     public const string Seerah = "seerah";
     public const string Companion = "companion";
+    public const string Kids = "kids";
     public const string Reminder = "reminder";
 
     static string _connStr;

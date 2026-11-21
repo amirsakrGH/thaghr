@@ -139,6 +139,15 @@ static class UiSnapshot
             foreach (var b in Database.Bookmarks()) Database.RemoveBookmark(b.Id);   // تنظيف بعد الرسم: لا نترك بيانات تجريبية
             return f;
         });
+        yield return ("feature-kids", () =>
+        {
+            Theme.P = Palette.Get("raqq"); Theme.Scale = 1f; Settings.KidsMode = true;
+            var f = new MainForm(null);
+            openAt.Invoke(f, new object[] { Database.Kids, 14, null, false });
+            Settings.KidsMode = false;
+            return f;
+        });
+        yield return ("feature-quiz", () => { Theme.P = Palette.Get("thaghr"); return new QuizForm("نوح", Quiz.For(Database.Prophets, 3)); });
         yield return ("feature-plan-home", () =>
         {
             Theme.P = Palette.Get("sakina"); Theme.Scale = 1f;

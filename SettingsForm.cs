@@ -435,6 +435,8 @@ public class SettingsForm : Form
 
         var o = Card("أدوات القراءة");
         o.Row("المفضلة", "زر ☆ في القصص والأذكار، وقسم «المفضلة» في القائمة", Tog(Settings.FavoritesEnabled, v => Settings.FavoritesEnabled = v));
+        o.Row("قصص للأطفال", "قسم بقصص الأنبياء مبسّطة بلغة سهلة وخط أكبر، مع «ماذا نتعلّم؟» في آخر كل قصة",
+            Tog(Settings.KidsMode, v => Settings.KidsMode = v));
         o.Row("العلامات على الفقرات", "زر الفأرة الأيمن على أي فقرة ← «ضع علامة»؛ تظهر في «المفضلة» وقائمة الفصول",
             Tog(Settings.BookmarksEnabled, v => Settings.BookmarksEnabled = v));
         o.Row("أزرار تكبير/تصغير الخط", "في شريط أدوات صفحة القراءة", Tog(Settings.FontButtons, v => Settings.FontButtons = v));

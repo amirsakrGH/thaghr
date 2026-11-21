@@ -265,3 +265,30 @@ public class HijriEventsTests
     public void CityKeysAreUnique() =>
         Assert.Equal(PrayerTimes.Cities.Length, PrayerTimes.Cities.Select(c => c.Key).Distinct().Count());
 }
+
+public class QuizTests
+{
+    [Fact]
+    public void EveryStoryHasThreeValidQuestions()
+    {
+        foreach (var (section, count) in new[] { ("prophets", 24), ("seerah", 20) })
+            for (int ord = 1; ord <= count; ord++)
+            {
+                var qs = Quiz.For(section, ord);
+                Assert.True(qs.Count == 3, $"{section} {ord}: {qs.Count} questions");
+                foreach (var q in qs)
+                {
+                    Assert.InRange(q.Correct, 0, q.Options.Length - 1);
+                    Assert.Equal(q.Options.Length, q.Options.Distinct().Count());
+                }
+            }
+    }
+
+    [Fact]
+    public void QuestionWithoutExactlyOneCorrectAnswerIsDropped()
+    {
+        var all = Quiz.Parse("@ x 1\n? a\n+ one\n+ two\n? b\n- no\n+ yes\n");
+        Assert.Single(all[("x", 1)]);
+        Assert.Equal(1, all[("x", 1)][0].Correct);
+    }
+}

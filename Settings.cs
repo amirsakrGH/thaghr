@@ -60,8 +60,9 @@ public static class Settings
     public static bool FavoritesEnabled = true;
     public static bool FontButtons = true;
     public static bool BookmarksEnabled = true;   // علامات على الفقرات
+    public static bool KidsMode = false;          // قسم «قصص للأطفال» بخط أكبر
     public static double ReaderScale = 1.0;
-    public static readonly string[] StorySections = { "prophets", "battles", "seerah", "companion" };
+    public static readonly string[] StorySections = { "prophets", "battles", "seerah", "companion", "kids" };
     public static HashSet<string> TrackedSections = new(StorySections);
 
     // ───── النظام ─────
@@ -136,6 +137,7 @@ public static class Settings
         PlanAt = GetI("plan_at", 20 * 60, 0, 1439);
         PlanStart = Database.GetSetting("plan_start") ?? "";
         BookmarksEnabled = GetB("bookmarks", true);
+        KidsMode = GetB("kids_mode", false);
 
         ShowDiacritics = GetB("diacritics", true);
         HideVerseDiacritics = GetB("verse_diacritics_off", false);
@@ -175,7 +177,7 @@ public static class Settings
             ["ramadan"] = B(RamadanMode), ["ramadan_remind"] = B(RamadanReminders), ["suhoor_min"] = SuhoorMinutes.ToString(),
             ["iftar_min"] = IftarMinutes.ToString(), ["ramadan_isha"] = B(RamadanIsha),
             ["plan"] = B(PlanEnabled), ["plan_scope"] = PlanScope, ["plan_every"] = PlanEveryDays.ToString(),
-            ["plan_at"] = PlanAt.ToString(), ["plan_start"] = PlanStart, ["bookmarks"] = B(BookmarksEnabled),
+            ["plan_at"] = PlanAt.ToString(), ["plan_start"] = PlanStart, ["bookmarks"] = B(BookmarksEnabled), ["kids_mode"] = B(KidsMode),
             ["diacritics"] = B(ShowDiacritics), ["verse_diacritics_off"] = B(HideVerseDiacritics), ["track_read"] = B(TrackRead),
             ["show_read"] = B(ShowReadBadge), ["reading_time"] = B(ShowReadingTime), ["reading_font"] = ReadingFont,
             ["fav_enabled"] = B(FavoritesEnabled), ["font_buttons"] = B(FontButtons), ["track_sections"] = string.Join(",", TrackedSections),
@@ -195,7 +197,7 @@ public static class Settings
             "pre_adhan", "adhan_notify", "adjust", "timed_adhkar", "morning_at", "evening_at", "hijri_adjust", "diacritics",
             "verse_diacritics_off", "track_read", "show_read", "reading_time", "reading_font", "fav_enabled", "font_buttons",
             "reader_scale", "track_sections", "close_to_tray", "ramadan", "ramadan_remind", "suhoor_min", "iftar_min",
-            "ramadan_isha", "night_auto", "hijri_events", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks" });
+            "ramadan_isha", "night_auto", "hijri_events", "plan", "plan_scope", "plan_every", "plan_at", "plan_start", "bookmarks", "kids_mode" });
         RunAtStartup = false;
         Load();
         Save();

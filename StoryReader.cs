@@ -35,7 +35,7 @@ public class StoryReader : ScrollCanvas
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)] public bool FocusMode { get; set; }
     bool _isFav;
 
-    enum Tool { Fav, Plus, Minus, Chapters, Diacritics, Focus, Print }
+    enum Tool { Fav, Plus, Minus, Chapters, Diacritics, Focus, Print, Quiz }
     readonly Dictionary<Tool, Rectangle> _tools = new();
     Tool? _hoverTool;
 
@@ -338,6 +338,7 @@ public class StoryReader : ScrollCanvas
         if (ShowFav) Add(Tool.Fav, 120);
         Add(Tool.Diacritics, 92);
         Add(Tool.Print, 86);
+        if (_story != null && Quiz.For(_story.Section, _story.Ord).Count > 0) Add(Tool.Quiz, 112);
         Add(Tool.Focus, FocusMode ? 128 : 112);
         if (ShowFontButtons) { Add(Tool.Plus, 44); Add(Tool.Minus, 44); }
     }
@@ -368,6 +369,7 @@ public class StoryReader : ScrollCanvas
         Tool.Diacritics => Settings.ShowDiacritics ? "التشكيل ✓" : "التشكيل",
         Tool.Focus => FocusMode ? "✕ إنهاء التركيز" : "⛶ وضع التركيز",
         Tool.Print => "🖨 طباعة",
+        Tool.Quiz => "✎ اختبر نفسك",
         _ => "",
     };
 
@@ -401,8 +403,8 @@ public class StoryReader : ScrollCanvas
         if (Settings.ShowReadingTime && _totalMinutes > 0)
         {
             int chapters = _blocks.Count(b => b.Kind == Kind.Chapter);
-            sub += (sub.Length > 0 ? "  ·  " : "") + $"⏱ نحو {ArabicText.Num(_totalMinutes)} {(_totalMinutes <= 10 ? "دقائق" : "دقيقة")} قراءة" +
-                   (chapters > 1 ? $"  ·  {ArabicText.Num(chapters)} فصول" : "");
+            sub += (sub.Length > 0 ? "  ·  " : "") + (_totalMinutes == 1 ? "⏱ نحو دقيقة قراءة" : $"⏱ نحو {ArabicText.Num(_totalMinutes)} {(_totalMinutes <= 10 ? "دقائق" : "دقيقة")} قراءة") +
+                   (chapters == 2 ? "  ·  فصلان" : chapters > 2 ? $"  ·  {ArabicText.Num(chapters)} {(chapters <= 10 ? "فصول" : "فصلاً")}" : "");
         }
         return sub;
     }
@@ -483,6 +485,9 @@ public class StoryReader : ScrollCanvas
             case Tool.Diacritics: DiacriticsToggled?.Invoke(); return;
             case Tool.Focus: FocusToggled?.Invoke(); return;
             case Tool.Print: ShowPrintMenu(); return;
+            case Tool.Quiz:
+                using (var q = new QuizForm(_story.Title, Quiz.For(_story.Section, _story.Ord))) q.ShowDialog(FindForm());
+                return;
         }
         if (e.Y <= Strip) return;
         switch (BtnAt(e.Location))

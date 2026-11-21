@@ -38,6 +38,7 @@ public class MainForm : Form
         ("اليوم", Home),
         ("الأذكار والأدعية", Database.Adhkar),
         ("قصص الأنبياء", Database.Prophets),
+        ("قصص للأطفال", Database.Kids),
         ("السيرة النبوية", Database.Seerah),
         ("البطولات الإسلامية", Database.Battles),
         ("رفيق الميدان", Database.Companion),
@@ -127,7 +128,7 @@ public class MainForm : Form
         _reader.Next += () => Step(+1);
         _reader.Index += CloseStory;
         _reader.FavToggled += ToggleCurrentFav;
-        _reader.ScaleChanged += sc => { Settings.SaveReaderScale(sc); };
+        _reader.ScaleChanged += sc => { if (_story?.Section != Database.Kids) Settings.SaveReaderScale(sc); };
         _reader.FocusToggled += () => SetFocusMode(!_focus);
         _reader.DiacriticsToggled += () => { Settings.ShowDiacritics = !Settings.ShowDiacritics; Settings.Save(); };
         _reader.PositionChanged += pos =>
@@ -170,7 +171,7 @@ public class MainForm : Form
         if ((keyData & Keys.Control) != 0)
         {
             int n = (keyData & Keys.KeyCode) - Keys.D1;
-            if (n >= 0 && n < Sections.Length) { ShowSection(Sections[n].Key); return true; }
+            if (n >= 0 && n < Sections.Length && (Sections[n].Key != Database.Kids || Settings.KidsMode)) { ShowSection(Sections[n].Key); return true; }
         }
         return base.ProcessCmdKey(ref msg, keyData);
     }
@@ -224,7 +225,15 @@ public class MainForm : Form
         _sidebarItems[2].Bounds = new Rectangle(0, 68 + nameH, w, subH);
         int itemH = _nav[0].Font.Height + 18;
         int y = 68 + nameH + subH + 16;
-        foreach (var b in _nav) { b.Bounds = new Rectangle(8, y, w - 16, itemH); y += itemH + 4; }
+        foreach (var b in _nav)
+        {
+            // قسم الأطفال يظهر عند تفعيله فقط. لا نقرأ b.Visible: تُرجع false والنافذة لم تظهر بعد
+            bool show = (string)b.Tag != Database.Kids || Settings.KidsMode;
+            b.Visible = show;
+            if (!show) continue;
+            b.Bounds = new Rectangle(8, y, w - 16, itemH);
+            y += itemH + 4;
+        }
         var settings = _sidebarItems[^1];
         settings.Bounds = new Rectangle(8, _sidebar.ClientSize.Height - itemH - 14, w - 16, itemH);
     }
@@ -350,7 +359,10 @@ public class MainForm : Form
 
     // ───────────── التنقل ─────────────
 
-    static bool IsStorySection(string s) => s is Database.Battles or Database.Prophets or Database.Seerah or Database.Companion;
+    static bool IsStorySection(string s) => s is Database.Battles or Database.Prophets or Database.Seerah or Database.Companion or Database.Kids;
+
+    /// <summary>قصص الأطفال بخط أكبر بنحو الثلث</summary>
+    double ReaderScaleFor(string section) => section == Database.Kids ? Math.Min(1.8, Settings.ReaderScale * 1.3) : Settings.ReaderScale;
 
     /// <summary>key قد يكون «adhkar:morning» لفتح تبويب محدد</summary>
     public void ShowSection(string key)
@@ -375,12 +387,13 @@ public class MainForm : Form
     /// <summary>إعادة العرض الحالي بعد تغيير إعداد (التشكيل، الخط، المفضلة…) دون فقدان المكان</summary>
     public void Reload()
     {
+        AdaptSidebar();   // إظهار/إخفاء قسم الأطفال فوراً
         _tasbih.Restyle();
         if (_story != null)
         {
             _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
             _reader.BookmarksOn = Settings.BookmarksEnabled;
-            _reader.ApplyScale(Settings.ReaderScale);
+            _reader.ApplyScale(ReaderScaleFor(_story.Section));
             _reader.Restyle();
             return;
         }
@@ -435,7 +448,7 @@ public class MainForm : Form
         OpenStory(_stories[i].Ord, resume: false);
     }
 
-    static string IndexCaption(StoryRow s) => s.Section == Database.Prophets ? (s.Title == "محمد" ? "صلى الله عليه وسلم" : "عليه السلام") : "";
+    static string IndexCaption(StoryRow s) => s.Section is Database.Prophets or Database.Kids ? (s.Title == "محمد" ? "صلى الله عليه وسلم" : "عليه السلام") : "";
 
     void LoadItems(bool keepScroll = false, double startPos = 0)
     {
@@ -476,7 +489,7 @@ public class MainForm : Form
             int i = _stories.FindIndex(s => s.Ord == _story.Ord);
             _title.Text = _story.Title;
             _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
-            _reader.ApplyScale(Settings.ReaderScale);
+            _reader.ApplyScale(ReaderScaleFor(_story.Section));
             _reader.BookmarksOn = Settings.BookmarksEnabled;
             var focus = _pendingFocus;
             _pendingFocus = null;
