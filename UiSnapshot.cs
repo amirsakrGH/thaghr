@@ -151,9 +151,9 @@ static class UiSnapshot
         yield return ("feature-plan-home", () =>
         {
             Theme.P = Palette.Get("sakina"); Theme.Scale = 1f;
-            Settings.PlanEnabled = true; Settings.PlanStart = DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd");
+            Settings.PlanEnabled = true; Settings.QuranWird = true; Settings.PlanStart = DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd");
             var f = new MainForm(null);
-            Settings.PlanEnabled = false; Settings.PlanStart = "";
+            Settings.PlanEnabled = false; Settings.QuranWird = false; Settings.PlanStart = "";
             return f;
         });
         // محاكاة ١٢٥٪ و١٥٠٪: الخطوط تكبر كما تكبر مع DPI، والتخطيط يجب ألا يتداخل

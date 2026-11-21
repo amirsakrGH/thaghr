@@ -433,6 +433,14 @@ public class SettingsForm : Form
         planStartLabel = p.Row("بدء الخطة", null, restart);
         UpdStart();
 
+        var qc = Card("ورد القرآن");
+        qc.Row("بطاقة الورد اليومي", "تقرأ من مصحفك، وتسجّل هنا ما قرأت بضغطة: صفحات اليوم، وموضعك في الختمة، والأيام المتتالية",
+            Tog(Settings.QuranWird, v => Settings.QuranWird = v));
+        int[] wird = { 2, 4, 5, 10, 20, 40 };
+        var wirdSeg = new Segments(new[] { "٢", "٤", "٥", "١٠", "جزء", "جزءان" }, Math.Max(0, Array.IndexOf(wird, Settings.QuranPages)));
+        wirdSeg.Changed += v => { Settings.QuranPages = wird[v]; Save(); };
+        qc.Row("مقدار الورد (صفحات يومياً)", "جزء كل يوم = ختمة في شهر تقريباً؛ ٤ صفحات = ختمة في نحو خمسة أشهر", wirdSeg);
+
         var o = Card("أدوات القراءة");
         o.Row("المفضلة", "زر ☆ في القصص والأذكار، وقسم «المفضلة» في القائمة", Tog(Settings.FavoritesEnabled, v => Settings.FavoritesEnabled = v));
         o.Row("قصص للأطفال", "قسم بقصص الأنبياء مبسّطة بلغة سهلة وخط أكبر، مع «ماذا نتعلّم؟» في آخر كل قصة",

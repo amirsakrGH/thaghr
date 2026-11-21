@@ -589,6 +589,25 @@ public class MainForm : Form
             new HomeView.Link(pct > 0 ? "أكمل القراءة ←" : "ابدأ القراءة ←", () => OpenAt(next.Section, next.Ord, null, resume: true)));
     }
 
+    /// <summary>بطاقة ورد القرآن: صفحات اليوم، وموضعك في الختمة، والأيام المتتالية</summary>
+    HomeView.Section QuranCard()
+    {
+        // العدد مع المعدود: صفحة، صفحتان، ٣–١٠ صفحات، ١١+ صفحة
+        static string Pages(int n) => n switch { 1 => "صفحة واحدة", 2 => "صفحتان", <= 10 => ArabicText.Num(n) + " صفحات", _ => ArabicText.Num(n) + " صفحة" };
+        static string Days(int n) => n switch { 1 => "يوم واحد", 2 => "يومين", <= 10 => ArabicText.Num(n) + " أيام", _ => ArabicText.Num(n) + " يوماً" };
+        var hist = Database.QuranHistory(366);
+        int today = hist[^1], goal = Settings.QuranPages, total = Database.QuranTotal();
+        int page = total % Database.MushafPages, khatmat = total / Database.MushafPages, streak = Database.Streak(hist, goal);
+        int daysLeft = (int)Math.Ceiling((Database.MushafPages - page) / (double)goal);
+        string note = $"الختمة: وصلت إلى الصفحة {ArabicText.Num(page)} من {ArabicText.Num(Database.MushafPages)}  ·  تتمّها بعد نحو {Days(daysLeft)} بهذا الورد"
+            + (khatmat > 0 ? $"\nأتممت {ArabicText.Num(khatmat)} ختمة 🎉" : "")
+            + (streak > 1 ? $"\n🔥 أتممت وردك {Days(streak)} متتالية" : "");
+        string body = today >= goal ? $"أتممت ورد اليوم ✓ ({Pages(today)})" : $"اليوم: {ArabicText.Num(today)} من {Pages(goal)}";
+        return new("ورد القرآن 📖", body, note,
+            new HomeView.Link(today >= goal ? $"قرأت {Pages(goal)} أخرى +" : $"قرأت ورد اليوم ({Pages(goal - today)}) ✓",
+                () => { Database.AddQuranPages(today >= goal ? goal : goal - today); LoadItems(); }));
+    }
+
     /// <summary>بطاقة الجمعة: سورة الكهف (مع علامة «قرأتها اليوم») والصلاة على النبي ﷺ</summary>
     HomeView.Section FridayCard(DateTime today)
     {
@@ -635,6 +654,10 @@ public class MainForm : Form
             try { list.Add(PlanCard()); } catch (Exception ex) { Log.Error("Home plan", ex); }
         }
 
+        if (Settings.QuranWird)
+        {
+            try { list.Add(QuranCard()); } catch (Exception ex) { Log.Error("Home quran", ex); }
+        }
         if (today.DayOfWeek == DayOfWeek.Friday) list.Add(FridayCard(today));
         if (Settings.HijriEventsOn)
             foreach (var ev in HijriEvents.For(today, Settings.HijriAdjust))

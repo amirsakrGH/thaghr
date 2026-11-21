@@ -102,6 +102,7 @@ public static class Database
                  PRIMARY KEY(section, ord));
                CREATE TABLE IF NOT EXISTS tasbih_daily(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
                CREATE TABLE IF NOT EXISTS reading_days(day TEXT PRIMARY KEY);
+               CREATE TABLE IF NOT EXISTS quran_daily(day TEXT PRIMARY KEY, pages INTEGER NOT NULL);
                CREATE TABLE IF NOT EXISTS bookmarks(
                  id INTEGER PRIMARY KEY AUTOINCREMENT,
                  section TEXT NOT NULL,
@@ -456,13 +457,52 @@ public static class Database
         return streak;
     }
 
+    // ───────────── ورد القرآن (من المصحف الورقي أو أي مصحف، البرنامج يسجّل عدد الصفحات فقط) ─────────────
+
+    public const int MushafPages = 604;   // مصحف المدينة
+
+    public static void AddQuranPages(int n)
+    {
+        if (n <= 0) return;
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT INTO quran_daily(day,pages) VALUES($d,$n) ON CONFLICT(day) DO UPDATE SET pages=pages+$n";
+        cmd.Parameters.AddWithValue("$d", Day(DateTime.Today));
+        cmd.Parameters.AddWithValue("$n", n);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>صفحات آخر n يوماً (الأقدم أولاً، واليوم آخرها)</summary>
+    public static int[] QuranHistory(int days)
+    {
+        var map = new Dictionary<string, int>();
+        using (var c = Open())
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "SELECT day,pages FROM quran_daily WHERE day >= $from";
+            cmd.Parameters.AddWithValue("$from", Day(DateTime.Today.AddDays(1 - days)));
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) map[r.GetString(0)] = r.GetInt32(1);
+        }
+        return Enumerable.Range(0, days).Select(i => map.GetValueOrDefault(Day(DateTime.Today.AddDays(i - days + 1)))).ToArray();
+    }
+
+    /// <summary>كل الصفحات المسجّلة منذ البداية (الختمات = ÷٦٠٤)</summary>
+    public static int QuranTotal()
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(SUM(pages),0) FROM quran_daily";
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
     // ───────────── النسخ الاحتياطي ─────────────
 
     /// <summary>جداول بيانات المستخدم وأعمدتها (أسماء ثابتة، لا مدخلات مستخدم في SQL)</summary>
     static readonly Dictionary<string, string[]> BackupColumns = new()
     {
         ["settings"] = new[] { "k", "v" }, ["progress"] = new[] { "section", "ord" }, ["favorites"] = new[] { "section", "ord" },
-        ["reading"] = new[] { "section", "ord", "pos", "maxpct" }, ["tasbih_daily"] = new[] { "day", "count" }, ["reading_days"] = new[] { "day" },
+        ["reading"] = new[] { "section", "ord", "pos", "maxpct" }, ["tasbih_daily"] = new[] { "day", "count" }, ["reading_days"] = new[] { "day" }, ["quran_daily"] = new[] { "day", "pages" },
         ["bookmarks"] = new[] { "id", "section", "ord", "block", "snippet", "created" },
     };
 
