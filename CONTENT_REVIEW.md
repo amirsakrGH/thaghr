@@ -198,4 +198,16 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | A5 | Ramadan suhoor reminder | «تسحروا فإن في السحور بركة» marked «متفق عليه» (البخاري 1923، مسلم 1095) | Numbers |
 | A6 | Ramadan iftar reminder | «ذهب الظمأ وابتلت العروق وثبت الأجر إن شاء الله»: أبو داود (2357), حسّنه الألباني | Number and grading |
 | A7 | Ramadan home card | «للصائم فرحتان…» marked «متفق عليه» (البخاري 1904، مسلم 1151) | Numbers |
+| A8 | Hijri seasons: 1 Dhul-Hijjah | «ما من أيام العمل الصالح فيهن أحب إلى الله من هذه الأيام العشر»: الترمذي (757)، وأصله في البخاري (969) | Numbers |
+| A9 | Days 2–7 Dhul-Hijjah | Ibn Umar and Abu Hurayra's takbeer in the markets: البخاري تعليقاً، كتاب العيدين | Wording |
+| A10 | Evening before Arafah | «صيام يوم عرفة أحتسب على الله…»: مسلم (1162) | Number |
+| A11 | Day of Arafah | «خير الدعاء دعاء يوم عرفة»: الترمذي (3585)، حسّنه الألباني | Number and grading |
+| A12 | Eid / Tashreeq | «أيام التشريق أيام أكل وشرب وذكر لله»: مسلم (1141) | Number |
+| A13 | Evening before 9 Muharram | «لئن بقيت إلى قابل لأصومن التاسع»: مسلم (1134) | Number |
+| A14 | Evening before Ashura | «صيام يوم عاشوراء أحتسب على الله…»: مسلم (1162) | Number |
+| A15 | White days (evening of the 12th) | «إذا صمت من الشهر ثلاثة أيام فصم ثلاث عشرة…»: الترمذي (761) | Number and grading |
+| A16 | Friday Home card | Same hadith as A1 (صحيح الجامع 6470) | — |
+| A17 | Quiz (`Content/quiz.txt`) | 132 questions; every answer comes from the app's own story text | A teacher should read them once |
+| A18 | Children's stories (`Content/kids/`) | 24 simplified retellings of the reviewed prophet stories; no new events added | Check the simplifications didn't change meaning |
+| A19 | City coordinates (`PrayerTimes.cs`) | ~97 new cities typed from general knowledge | Spot-check prayer times for the cities you know |
 | A4 | Du'as (from the earlier review) | #54 دعاء دخول المنزل: grading note; #5 آل عمران 147 only; أعوذ بكلمات الله التامات: add مسلم (2709) | Approve and I'll apply |

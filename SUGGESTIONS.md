@@ -2,6 +2,8 @@
 
 Ratings: **Value** (high / medium / low) · **Effort** (S / M / L) · **RAM/CPU impact**.
 Done in v2.1.0: Ramadan mode, open search result at the paragraph, paragraph bookmarks, reading plan.
+Done in v2.2.0: pause options, remembered window, screen-reader support, print/PDF, Qibla, more cities, quiz, Hijri events, Friday Kahf card, reading streak, night auto-theme, children's mode, correction packs, daily Quran wird tracker.
+**Still open:** the full Quran *text* (needs the verified Tanzil file; see REVIEW_REPORT §9), offline adhkar audio (needs a licensed reciter), code signing (needs a paid certificate), native Windows notifications.
 Already done in v2.0.0 and left out here: prayer times, timed adhkar, Friday reminders, Hijri date, ذكر/قصة اليوم, quiet hours, favorites, diacritics toggle, tasbeeh goal/streak, backup/restore, shortcuts, focus mode, 4 themes, chapters and reading progress.
 
 ## ⚡ Quick wins

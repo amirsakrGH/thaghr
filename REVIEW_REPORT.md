@@ -232,8 +232,8 @@ Also added: «وضع التركيز» (distraction-free reading), a chapter inde
 
 | File | Size |
 |---|---|
-| `installer/Output/Thaghr_Setup_v2.1.0.exe` (x64, **share this one**) | **33.9 MB** |
-| `installer/Output/Thaghr_Setup_v2.1.0_x86.exe` (old 32-bit PCs) | 31.0 MB |
+| `installer/Output/Thaghr_Setup_v2.2.0.exe` (x64, **share this one**) | **33.9 MB** |
+| `installer/Output/Thaghr_Setup_v2.2.0_x86.exe` (old 32-bit PCs) | 31.0 MB |
 | `publish/x64/Thaghr.exe` (portable, no install) | 106.7 MB |
 | `publish/x86/Thaghr.exe` | 100.3 MB |
 
@@ -289,7 +289,30 @@ Also fixed from the code review: (1) Settings could delete a control during its 
 
 Tests: **27** (was 19). Snapshot check: all screens, 4 themes, 125%/150%, plus the new screens: no overlaps.
 
+## 8c. v2.2.0 additions
+| Feature | Settings switch | Notes |
+|---|---|---|
+| Pause 30 min / 1 h / until tomorrow, remembered | tray menu | Stored as `snooze_until`; survives restart |
+| Remember window size/position | — | Ignored if the saved place is off every screen |
+| Qibla | — (shown when prayer times are on) | Great-circle bearing to the Kaaba. Tested against Cairo 136°, London 119°, New York 58.5°, Jakarta 295° (±1°) |
+| ~97 more cities | — | Coordinates typed from general knowledge (city-centre level): **please spot-check your own city** against a trusted prayer-time site |
+| Friday al-Kahf card | — | «قرأتُها ✓» also skips that day's Kahf reminder |
+| Reading streak | — | Days on which any story was read |
+| Night theme automatically | المظهر → سمة ليلية تلقائية | Switches at Maghrib/Fajr (needs prayer times) |
+| Hijri seasons | التذكيرات → مواسم التقويم الهجري | Only well-established virtues, each with its source (CONTENT_REVIEW A8–A15) |
+| Quiz | — | 44 stories × 3 questions, answers taken from the app's own text. A question without exactly one right answer is dropped automatically |
+| Children's mode | القراءة → قصص للأطفال | 24 simplified stories, ×1.3 text |
+| Print / PDF | — | Uses Windows printing ("Microsoft Print to PDF" to save a file) |
+| Screen reader | — | UI Automation items for every drawn list; checked with the accessibility tree dump in `--snap` |
+| Correction packs | النظام → حزم التصحيح | Security: only `prophets/ seerah/ kids/ *.md` and `quiz.txt`; no sub-folders or `..`; max 1 MB per file (enforced while reading, not trusted from the zip header) and 10 MB per pack; every file must parse or **nothing** is installed. Files go to `%LOCALAPPDATA%\Thaghr\packs`; content reloads at once |
+| Daily Quran wird | القراءة → ورد القرآن | Logs pages only (no Quran text yet), 604-page khatma, streak. Included in backup |
+
+Review leftovers also done: the reminder timer restarts only when the interval changes; search waits 300 ms after typing; tests for quiet hours and backup round-trip.
+
+Tests: **51**. Snapshot check: all screens, 4 themes, 125%/150%, new screens: no overlaps.
+
 ## 9. Items that need YOUR decision
+0. **Full Quran text (feature 13, second half).** I won't type the Quran from memory. The reader needs the verified **Tanzil** Uthmani text (tanzil.net, free licence that requires keeping the text unchanged and crediting Tanzil). Say yes and I'll download it (≈1.4 MB) and add a Quran reader linked to the wird tracker.
 1. **Offline audio for adhkar (feature 14).** Short Opus recordings of the main adhkar would add about **8–15 MB** to the installer, and RAM only while playing. It needs a reciter whose recordings may be redistributed. Do you want it, and do you have a reciter/licence in mind?
 2. **Content review.** Please have the items in `CONTENT_REVIEW.md` checked, especially hadith numbers and verse diacritics.
 3. **Old du'a source notes** (CONTENT_REVIEW A4, carried over from v1): approve and I'll apply them.
