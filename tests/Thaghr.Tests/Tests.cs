@@ -111,3 +111,46 @@ public class PaletteTests
         }
     }
 }
+
+public class RamadanAndPlanTests
+{
+    [Fact]
+    public void DetectsRamadan1447()
+    {
+        // رمضان ١٤٤٧ بتقويم أم القرى: ١٨ فبراير – ١٩ مارس ٢٠٢٦ تقريباً
+        Assert.True(Hijri.IsRamadan(new DateTime(2026, 3, 1), 0));
+        Assert.False(Hijri.IsRamadan(new DateTime(2026, 4, 15), 0));
+        Assert.False(Hijri.IsRamadan(new DateTime(2026, 1, 10), 0));
+    }
+
+    [Fact]
+    public void UmmAlQuraIshaIs120MinutesInRamadanOnly()
+    {
+        Settings.CityKey = "makkah"; Settings.Method = "ummalqura"; Settings.Adjust = new int[6];
+        Settings.RamadanMode = true; Settings.RamadanIsha = true; Settings.HijriAdjust = 0;
+        var ramadan = PrayerTimes.ForSettings(new DateTime(2026, 3, 1));
+        var normal = PrayerTimes.ForSettings(new DateTime(2026, 5, 1));
+        Assert.Equal(120, (ramadan[5] - ramadan[4]).TotalMinutes);
+        Assert.Equal(90, (normal[5] - normal[4]).TotalMinutes);
+        Settings.RamadanIsha = false;
+        var off = PrayerTimes.ForSettings(new DateTime(2026, 3, 1));
+        Assert.Equal(90, (off[5] - off[4]).TotalMinutes);
+    }
+
+    [Theory]
+    [InlineData(0, 7, 24, 0)]     // يوم البداية: لا شيء متوقّع بعد
+    [InlineData(6, 7, 24, 0)]
+    [InlineData(7, 7, 24, 1)]     // بعد أسبوع: قصة واحدة
+    [InlineData(30, 1, 24, 24)]   // لا يتجاوز عدد القصص
+    [InlineData(-3, 7, 24, 0)]    // تاريخ بداية في المستقبل
+    public void ExpectedDone(int days, int every, int total, int expected) =>
+        Assert.Equal(expected, ReadingPlan.ExpectedDone(days, every, total));
+
+    [Fact]
+    public void DueDateIsEndOfCurrentPeriod()
+    {
+        var start = new DateTime(2026, 11, 1);
+        Assert.Equal(new DateTime(2026, 11, 8), ReadingPlan.DueDate(start, 0, 7));
+        Assert.Equal(new DateTime(2026, 11, 22), ReadingPlan.DueDate(start, 2, 7));
+    }
+}

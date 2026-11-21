@@ -195,4 +195,7 @@ You can fix a word directly in the file, then rebuild. No programming is needed.
 | A1 | Friday reminders (`TrayContext.cs`) | «من قرأ سورة الكهف يوم الجمعة…»: الحاكم والبيهقي، صححه الألباني (صحيح الجامع 6470) | The number 6470 |
 | A2 | Friday reminders | «إن من أفضل أيامكم يوم الجمعة… فأكثروا علي من الصلاة فيه»: أبو داود (1047) | The number |
 | A3 | Friday reminders | «فالتمسوها آخر ساعة بعد العصر»: أبو داود (1048) والنسائي | The number and wording |
+| A5 | Ramadan suhoor reminder | «تسحروا فإن في السحور بركة» marked «متفق عليه» (البخاري 1923، مسلم 1095) | Numbers |
+| A6 | Ramadan iftar reminder | «ذهب الظمأ وابتلت العروق وثبت الأجر إن شاء الله»: أبو داود (2357), حسّنه الألباني | Number and grading |
+| A7 | Ramadan home card | «للصائم فرحتان…» marked «متفق عليه» (البخاري 1904، مسلم 1151) | Numbers |
 | A4 | Du'as (from the earlier review) | #54 دعاء دخول المنزل: grading note; #5 آل عمران 147 only; أعوذ بكلمات الله التامات: add مسلم (2709) | Approve and I'll apply |

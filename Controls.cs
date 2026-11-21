@@ -434,7 +434,9 @@ public class SettingsCard : Panel
         control.AccessibleName ??= label;
         control.Anchor = AnchorStyles.Left;
         // عنصر عريض (أزرار مقسّمة طويلة مثلاً) ينزل إلى سطر خاص تحت عنوانه بدل أن يضغط عمود العناوين
-        if (control.Width > (MaximumSize.Width - Padding.Horizontal) * 0.42)
+        // لوحات AutoSize عرضها الفعلي لا يُعرف قبل التخطيط، فنقيس العرض المفضّل
+        int controlWidth = control.AutoSize ? Math.Max(control.Width, control.PreferredSize.Width) : control.Width;
+        if (controlWidth > (MaximumSize.Width - Padding.Horizontal) * 0.42)
         {
             _table.SetColumnSpan(text, 2);
             control.Margin = new Padding(0, 0, 0, 10);

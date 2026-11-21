@@ -23,4 +23,14 @@ public static class Hijri
     }
 
     public static string Today => Format(DateTime.Today, Settings.HijriAdjust);
+
+    /// <summary>الشهر واليوم الهجري (٠ خارج نطاق التقويم)</summary>
+    public static (int Month, int Day) Parts(DateTime date, int adjust)
+    {
+        var d = date.Date.AddDays(adjust);
+        if (d < Cal.MinSupportedDateTime || d > Cal.MaxSupportedDateTime) return (0, 0);
+        return (Cal.GetMonth(d), Cal.GetDayOfMonth(d));
+    }
+
+    public static bool IsRamadan(DateTime date, int adjust) => Parts(date, adjust).Month == 9;
 }

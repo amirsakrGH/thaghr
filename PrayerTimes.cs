@@ -115,7 +115,11 @@ public static class PrayerTimes
         var city = Cities.FirstOrDefault(c => c.Key == Settings.CityKey);
         double lat = city?.Lat ?? Settings.Lat, lon = city?.Lon ?? Settings.Lon;
         double tz = city != null ? UtcOffset(city.TzId, date, Settings.ManualUtcOffset) : Settings.ManualUtcOffset;
-        return Compute(date, lat, lon, tz, Method(Settings.Method), Settings.AsrHanafi, Settings.Adjust);
+        var m = Method(Settings.Method);
+        // أم القرى رسمياً: العشاء بعد المغرب بساعتين في رمضان بدلاً من ساعة ونصف
+        if (m.IshaMinutes > 0 && Settings.RamadanMode && Settings.RamadanIsha && Hijri.IsRamadan(date, Settings.HijriAdjust))
+            m = m with { IshaMinutes = 120 };
+        return Compute(date, lat, lon, tz, m, Settings.AsrHanafi, Settings.Adjust);
     }
 
     /// <summary>الصلاة القادمة (الشروق مستثنى)</summary>

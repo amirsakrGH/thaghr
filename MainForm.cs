@@ -98,6 +98,29 @@ public class MainForm : Form
             LoadItems(keepScroll: true);
         };
         _grid.Selected += it => OpenStory(it.Ord, resume: true);
+        // نتيجة بحث أو قصة في المفضلة: تُفتح القصة عند الفقرة المطابقة. علامة فقرة: تُفتح عند الفقرة نفسها
+        _view.Opened += it =>
+        {
+            if (it.Category == ContentView.BookmarkCategory)
+            {
+                var b = Database.Bookmarks().FirstOrDefault(x => x.Id == it.Id);
+                if (b != null) OpenAt(b.Section, b.Ord, new StoryReader.ReadFocus(Snippet: b.Snippet, Block: b.Block));
+            }
+            else if (IsStorySection(it.Category))
+            {
+                string q = _search.Text.Trim();
+                OpenAt(it.Category, -it.Id, q.Length >= 2 ? new StoryReader.ReadFocus(Query: q) : null);
+            }
+        };
+        _view.BookmarkRemove += it => { Database.RemoveBookmark(it.Id); FlashHint("حُذفت العلامة"); LoadItems(keepScroll: true); };
+        _reader.BookmarkAdd += (block, snippet) =>
+        {
+            if (_story == null) return;
+            Database.AddBookmark(_story.Section, _story.Ord, block, snippet);
+            _reader.SetMarks(Database.Bookmarks(_story.Section, _story.Ord));
+            FlashHint("وُضعت علامة 🔖 تجدها في «المفضلة» وقائمة الفصول");
+        };
+        _reader.BookmarkRemove += id => { Database.RemoveBookmark(id); FlashHint("حُذفت العلامة"); };
         _grid.ContextRequested += ShowItemMenu;
         _reader.Prev += () => Step(-1);
         _reader.Next += () => Step(+1);
@@ -325,6 +348,13 @@ public class MainForm : Form
     public void ShowSection(string key)
     {
         if (key.StartsWith("adhkar:")) { _tab = key[7..]; key = Database.Adhkar; }
+        // «story:prophets:3» من تذكير خطة القراءة
+        var parts = key.Split(':');
+        if (parts.Length == 3 && parts[0] == "story" && int.TryParse(parts[2], out int sOrd) && IsStorySection(parts[1]))
+        {
+            OpenAt(parts[1], sOrd, null, resume: true);
+            return;
+        }
         LeaveStory();
         _search.Text = "";
         _favOnly = false;
@@ -338,13 +368,30 @@ public class MainForm : Form
     public void Reload()
     {
         _tasbih.Restyle();
-        if (_story != null) { _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons); _reader.ApplyScale(Settings.ReaderScale); _reader.Restyle(); return; }
+        if (_story != null)
+        {
+            _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
+            _reader.BookmarksOn = Settings.BookmarksEnabled;
+            _reader.ApplyScale(Settings.ReaderScale);
+            _reader.Restyle();
+            return;
+        }
         LoadItems(keepScroll: true);
     }
 
-    void OpenStory(int ord, bool resume)
+    /// <summary>ينتقل إلى قسم القصة ثم يفتحها (من البحث أو المفضلة أو التذكير)</summary>
+    void OpenAt(string section, int ord, StoryReader.ReadFocus focus, bool resume = false)
+    {
+        ShowSection(section);
+        OpenStory(ord, resume || focus == null, focus);
+    }
+
+    StoryReader.ReadFocus _pendingFocus;
+
+    void OpenStory(int ord, bool resume, StoryReader.ReadFocus focus = null)
     {
         LeaveStory();
+        _pendingFocus = focus;
         _story = _stories.FirstOrDefault(s => s.Ord == ord);
         if (_story == null) return;
         // بطاقة النبي ﷺ في قصص الأنبياء تفتح قسم السيرة النبوية كاملاً
@@ -422,10 +469,14 @@ public class MainForm : Form
             _title.Text = _story.Title;
             _reader.RefreshTools(Settings.FavoritesEnabled, Settings.FontButtons);
             _reader.ApplyScale(Settings.ReaderScale);
+            _reader.BookmarksOn = Settings.BookmarksEnabled;
+            var focus = _pendingFocus;
+            _pendingFocus = null;
             _reader.SetStory(_story, Database.GetBody(_story.Section, _story.Ord),
                 i > 0 ? _stories[i - 1].Title : null,
                 i < _stories.Count - 1 ? _stories[i + 1].Title : null,
-                Settings.FavoritesEnabled && Database.IsFav(_story.Section, _story.Ord), startPos);
+                Settings.FavoritesEnabled && Database.IsFav(_story.Section, _story.Ord), startPos,
+                focus, Settings.BookmarksEnabled ? Database.Bookmarks(_story.Section, _story.Ord) : null);
             return;
         }
 
@@ -457,19 +508,65 @@ public class MainForm : Form
 
         if (_section == Favorites)
         {
-            _view.EmptyText = "لا شيء في المفضلة بعد.\nاضغط بزر الفأرة الأيمن على أي ذكر أو دعاء ← «إضافة إلى المفضلة»،\nوللقصص زر ☆ في صفحة القراءة.";
+            _view.EmptyText = "لا شيء في المفضلة بعد.\nاضغط بزر الفأرة الأيمن على أي ذكر أو دعاء ← «إضافة إلى المفضلة»،\nوللقصص زر ☆ في صفحة القراءة، وللفقرات: زر الفأرة الأيمن ← «ضع علامة».";
             var stories = Settings.StorySections.SelectMany(sec => Database.FavSet(sec).Select(o => (sec, o)))
                 .Select(x => Database.GetStories(x.sec).FirstOrDefault(s => s.Ord == x.o)).Where(s => s != null)
-                .Select(s => new Item(-s.Ord, s.Section, SectionName(s.Section) + " ‹ " + s.Title, s.Subtitle, "افتحها من قسمها ← ☆ المفضلة فقط"));
-            _view.SetItems(Database.FavItems().Concat(stories), favItems);
+                .Select(s => new Item(-s.Ord, s.Section, SectionName(s.Section) + " ‹ " + s.Title, s.Subtitle, "اضغط لفتح القصة ←"));
+            var marks = Settings.BookmarksEnabled
+                ? Database.Bookmarks().Select(b => new Item(b.Id, ContentView.BookmarkCategory, "🔖 " + SectionName(b.Section) + " ‹ " + b.StoryTitle,
+                    b.Snippet + (b.Snippet.Length >= 160 ? "…" : ""), "اضغط للانتقال إلى هذه الفقرة ←"))
+                : Enumerable.Empty<Item>();
+            _view.SetItems(marks.Concat(Database.FavItems()).Concat(stories), favItems, keepScroll);
             return;
         }
 
         _view.EmptyText = "لا توجد نتائج";
-        _view.SetItems(_tab == "dua" ? Database.GetDuas(_duaCat) : Database.GetItems(Database.Adhkar, _tab), favItems);
+        _view.SetItems(_tab == "dua" ? Database.GetDuas(_duaCat) : Database.GetItems(Database.Adhkar, _tab), favItems, keepScroll);
     }
 
     // ───────────── الصفحة الرئيسية ─────────────
+
+    static string Duration(TimeSpan left) => left.TotalMinutes < 60
+        ? $"{ArabicText.Num(Math.Max(1, (int)Math.Ceiling(left.TotalMinutes)))} دقيقة"
+        : $"{ArabicText.Num((int)left.TotalHours)} ساعة و{ArabicText.Num(left.Minutes)} دقيقة";
+
+    /// <summary>بطاقة رمضان: اليوم من الشهر، والعدّ التنازلي للإفطار (نهاراً) أو للإمساك (ليلاً)</summary>
+    HomeView.Section RamadanCard(DateTime today)
+    {
+        int day = Hijri.Parts(today, Settings.HijriAdjust).Day;
+        string title = $"رمضان كريم 🌙  اليوم {ArabicText.Num(day)} من رمضان";
+        if (!Settings.PrayerEnabled)
+            return new(title, "لعرض موعدي الإفطار والسحور فعّل مواقيت الصلاة", null, new HomeView.Link("فتح الإعدادات…", () => _openSettings?.Invoke()));
+        var now = DateTime.Now;
+        var t = PrayerTimes.ForSettings(today);
+        string body, note;
+        if (now < t[0]) { body = $"الإمساك (الفجر) بعد {Duration(t[0] - now)}"; note = $"الإمساك {t[0]:HH:mm}   ·   الإفطار {t[4]:HH:mm}"; }
+        else if (now < t[4]) { body = $"الإفطار بعد {Duration(t[4] - now)}"; note = $"المغرب {t[4]:HH:mm}   ·   «لِلصَّائِمِ فَرْحَتَانِ: فَرْحَةٌ عِنْدَ فِطْرِهِ، وَفَرْحَةٌ عِنْدَ لِقَاءِ رَبِّهِ» (متفق عليه)"; }
+        else
+        {
+            var fajr = PrayerTimes.ForSettings(today.AddDays(1))[0];
+            body = Hijri.IsRamadan(today.AddDays(1), Settings.HijriAdjust) ? $"الإمساك بعد {Duration(fajr - now)}" : "تقبّل الله صيامكم وقيامكم";
+            note = $"الإمساك غداً {fajr:HH:mm}   ·   العشاء {t[5]:HH:mm}";
+        }
+        return new(title, body, note, null, Big: true);
+    }
+
+    /// <summary>بطاقة خطة القراءة: القصة التالية، والإنجاز، ومدى الالتزام بالموعد</summary>
+    HomeView.Section PlanCard()
+    {
+        var st = ReadingPlan.Get();
+        string every = Settings.PlanEveryDays switch { 1 => "قصة كل يوم", 7 => "قصة كل أسبوع", var n => $"قصة كل {ArabicText.Num(n)} أيام" };
+        string progress = $"أنجزت {ArabicText.Num(st.Done)} من {ArabicText.Num(st.Total)}  ·  {every}  ·  {ReadingPlan.PaceText(st)}";
+        if (!Settings.TrackRead) progress += "\nتنبيه: فعّل «حفظ موضع القراءة» من الإعدادات حتى تُحسب القصص المقروءة";
+        if (st.Next == null) return new("خطة القراءة", "أتممت الخطة 🎉", progress, new HomeView.Link("ابدأ خطة جديدة…", () => _openSettings?.Invoke()));
+        var next = st.Next;
+        int pct = (int)Math.Round(Database.GetReading(next.Section, next.Ord).MaxPct * 100);
+        int daysLeft = (int)(st.NextDue - DateTime.Today).TotalDays;
+        string due = daysLeft > 0 ? $"المتبقي {ArabicText.Num(daysLeft)} {(daysLeft <= 10 ? "أيام" : "يوماً")}" : "موعدها اليوم أو فات";
+        return new("خطة القراءة", $"التالي: {SectionName(next.Section)} ‹ {next.Title}",
+            (pct > 0 ? $"قرأت منها {ArabicText.Num(pct)}٪  ·  " : "") + due + "\n" + progress,
+            new HomeView.Link(pct > 0 ? "أكمل القراءة ←" : "ابدأ القراءة ←", () => OpenAt(next.Section, next.Ord, null, resume: true)));
+    }
 
     List<HomeView.Section> BuildHome()
     {
@@ -493,6 +590,15 @@ public class MainForm : Form
         }
         if (list.Count == 0)
             list.Add(new("اليوم", Hijri.Today, greg + "م", new HomeView.Link("تفعيل مواقيت الصلاة…", () => _openSettings?.Invoke()), Big: true));
+
+        if (Settings.RamadanMode && Hijri.IsRamadan(today, Settings.HijriAdjust))
+        {
+            try { list.Add(RamadanCard(today)); } catch (Exception ex) { Log.Error("Home ramadan", ex); }
+        }
+        if (Settings.PlanEnabled)
+        {
+            try { list.Add(PlanCard()); } catch (Exception ex) { Log.Error("Home plan", ex); }
+        }
 
         // ذكر اليوم: ثابت طوال اليوم (يتغير بتغير التاريخ)
         var adhkar = Database.GetItems(Database.Adhkar).Where(i => i.Body.Length < 420).ToList();

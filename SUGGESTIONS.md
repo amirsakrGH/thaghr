@@ -1,15 +1,13 @@
 # SUGGESTIONS — ideas for after v2.0.0
 
 Ratings: **Value** (high / medium / low) · **Effort** (S / M / L) · **RAM/CPU impact**.
+Done in v2.1.0: Ramadan mode, open search result at the paragraph, paragraph bookmarks, reading plan.
 Already done in v2.0.0 and left out here: prayer times, timed adhkar, Friday reminders, Hijri date, ذكر/قصة اليوم, quiet hours, favorites, diacritics toggle, tasbeeh goal/streak, backup/restore, shortcuts, focus mode, 4 themes, chapters and reading progress.
 
 ## ⚡ Quick wins
 
 | Idea | Value | Effort | RAM/CPU | Notes |
 |---|---|---|---|---|
-| **Ramadan mode**: Umm al-Qura Isha +30 min automatically, a suhoor/iftar countdown on Home | High | S | none | Hijri month is already computed |
-| **Open a search result** (jump to the story chapter that matched) | High | S | none | Today search shows cards only |
-| **Bookmark a single verse / paragraph** inside a story | Medium | S–M | none | Store (section, ord, block index) |
 | **Pause options**: 30 min / until tomorrow, remembered across restart | Medium | S | none | Extends the existing 1-hour pause |
 | **Screen-reader labels** for custom-drawn cards (UI Automation) | Medium | M | none | Settings controls already have names; the drawn lists don't expose items yet |
 | **Remember window size/position** | Medium | S | none | |
@@ -19,7 +17,6 @@ Already done in v2.0.0 and left out here: prayer times, timed adhkar, Friday rem
 
 | Idea | Value | Effort | RAM/CPU | Notes |
 |---|---|---|---|---|
-| **Weekly reading plan**: e.g. one prophet story per week with gentle reminders | High | M | none | Builds on progress tracking |
 | **Native Windows notifications** (Action Center) as an option | Medium | M | none | The installer already sets the AppUserModelID shortcut |
 | **Qibla direction** for the selected city (static compass card) | Medium | S | none | Pure maths, offline |
 | **More cities** (all Egyptian centers, Gulf and Maghreb cities) | Medium | S | +a few KB | Data only |

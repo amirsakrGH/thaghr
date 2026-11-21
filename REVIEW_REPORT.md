@@ -277,6 +277,18 @@ Status, word counts and per-story reading times: **`CONTENT_PROGRESS.md`**. Item
 
 ---
 
+## 8b. v2.1.0 additions
+| Feature | Where | Settings switch | Notes |
+|---|---|---|---|
+| **Ramadan mode** | Home card, scheduler, prayer times | مواقيت الصلاة → رمضان: وضع رمضان، تنبيه السحور والإفطار (قبل الفجر ١٥–٩٠ د، قبل المغرب ٥–٣٠ د)، عشاء رمضان بتوقيت أم القرى | Active only when the Hijri month (with your ±1 day adjustment) is Ramadan. Tested: Umm al-Qura Isha = Maghrib + 120 min in Ramadan, + 90 outside, + 90 when switched off |
+| **Open search result** | Search → click a story card | — | Opens the story scrolled to the first paragraph that contains the words (diacritics ignored), highlighted. Result cards now show that paragraph instead of the story's first lines |
+| **Paragraph bookmarks** | Reader: right-click a paragraph | القراءة → أدوات القراءة → العلامات على الفقرات | Stored with the paragraph's first 160 characters, so they still find the right paragraph if paragraphs are reordered later. Shown in «المفضلة» (click to open, right-click to delete) and at the end of the ☰ الفصول menu. Included in backup/restore; removed automatically if the story under that number changes |
+| **Reading plan** | Home card, scheduler | القراءة → خطة القراءة: تفعيل، ماذا تقرأ، الوتيرة، وقت التذكير، ابدأ من اليوم | A story counts as done when it is marked «مقروء» or 95% read. Tested: the schedule maths (expected stories by day N, due date) |
+
+Also fixed from the code review: (1) Settings could delete a control during its own click: all page rebuilds are now queued; (2) clock-change / wake-from-sleep rescheduling was silently ignored until the tray menu had been opened: it now posts through the UI thread's context; (3) the adhkar/favorites list no longer jumps to the top after adding a favorite; and a layout bug where an auto-sized row pushed the toggles to the middle of a Settings card.
+
+Tests: **27** (was 19). Snapshot check: all screens, 4 themes, 125%/150%, plus the new screens: no overlaps.
+
 ## 9. Items that need YOUR decision
 1. **Offline audio for adhkar (feature 14).** Short Opus recordings of the main adhkar would add about **8–15 MB** to the installer, and RAM only while playing. It needs a reciter whose recordings may be redistributed. Do you want it, and do you have a reciter/licence in mind?
 2. **Content review.** Please have the items in `CONTENT_REVIEW.md` checked, especially hadith numbers and verse diacritics.

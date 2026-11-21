@@ -17,6 +17,12 @@ public class ContentView : ScrollCanvas
     public event Action Copied;
     /// <summary>طلب تبديل المفضلة لعنصر (id موجب = ذكر/دعاء)</summary>
     public event Action<Item> FavToggled;
+    /// <summary>نقرة على بطاقة قصة (Id سالب = رقم القصة) أو علامة فقرة (Category = "bookmark")</summary>
+    public event Action<Item> Opened;
+    public event Action<Item> BookmarkRemove;
+    public const string BookmarkCategory = "bookmark";
+
+    static bool Openable(Item it) => it.Id < 0 || it.Category == BookmarkCategory;
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public string EmptyText { get; set; } = "لا توجد نتائج";
 
@@ -31,15 +37,17 @@ public class ContentView : ScrollCanvas
         _srcFont = Theme.Font(10f);
     }
 
-    public void SetItems(IEnumerable<Item> items, HashSet<int> favs = null)
+    public void SetItems(IEnumerable<Item> items, HashSet<int> favs = null, bool keepScroll = false)
     {
         _favs = favs ?? new HashSet<int>();
         _cards.Clear();
         foreach (var it in items)
             _cards.Add(new Card { Item = it, Quran = it.Body.IndexOfAny(new[] { '۝', 'ۖ', 'ۚ', 'ۗ' }) >= 0, Title = ArabicText.Display(it.Title), Body = ArabicText.Display(it.Body), Source = ArabicText.Display(it.Source ?? "") });
         BuildFonts();
+        int y = ScrollY;
         ResetScroll();
         Relayout();
+        if (keepScroll) ScrollTo(y);
         Invalidate();
     }
 
@@ -86,15 +94,25 @@ public class ContentView : ScrollCanvas
         if (c != null) Copy(c);
     }
 
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var c = At(e.Location);
+        Cursor = c != null && Openable(c.Item) ? Cursors.Hand : Cursors.Default;
+    }
+
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
-        if (e.Button != MouseButtons.Right) return;
         var c = At(e.Location);
         if (c == null) return;
+        if (e.Button == MouseButtons.Left && Openable(c.Item)) { Opened?.Invoke(c.Item); return; }
+        if (e.Button != MouseButtons.Right) return;
         var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
         menu.Items.Add(new ToolStripMenuItem("نسخ النص", null, (_, _) => Copy(c)) { ForeColor = Theme.Text });
-        if (c.Item.Id > 0 && Settings.FavoritesEnabled)
+        if (c.Item.Category == BookmarkCategory)
+            menu.Items.Add(new ToolStripMenuItem("حذف العلامة", null, (_, _) => BookmarkRemove?.Invoke(c.Item)) { ForeColor = Theme.Text });
+        if (c.Item.Id > 0 && c.Item.Category != BookmarkCategory && Settings.FavoritesEnabled)
             menu.Items.Add(new ToolStripMenuItem(_favs.Contains(c.Item.Id) ? "إزالة من المفضلة" : "إضافة إلى المفضلة ★", null, (_, _) => FavToggled?.Invoke(c.Item)) { ForeColor = Theme.Text });
         menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
         menu.Show(this, e.Location);

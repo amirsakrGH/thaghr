@@ -65,10 +65,58 @@ static class UiSnapshot
                 Theme.P = pp; Theme.Scale = 1f;
                 var f = new MainForm(null);
                 f.ShowSection(Database.Seerah);
-                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 12, false });
+                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 12, false, null });
                 return f;
             });
         }
+        // أسفل صفحتي القراءة والمواقيت (بطاقات الخطة ورمضان والعلامات)
+        foreach (var (pg, y) in new[] { ("read", 900), ("read", 1500), ("prayer", 1100) })
+        {
+            var page = pg; var scrollY = y;
+            yield return ($"settings-scrolled-{page}-{scrollY}", () =>
+            {
+                Theme.P = Palette.Get("layl"); Theme.Scale = 1f;
+                var f = new SettingsForm();
+                f.ShowPage(page);
+                var content = (Panel)typeof(SettingsForm).GetField("_content", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(f);
+                f.Shown += (_, _) => content.AutoScrollPosition = new Point(0, scrollY);
+                return f;
+            });
+        }
+        // الميزات الجديدة: فتح نتيجة بحث عند فقرتها، علامة فقرة، المفضلة بالعلامات، بطاقة خطة القراءة
+        var openAt = typeof(MainForm).GetMethod("OpenAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        yield return ("feature-search-open", () =>
+        {
+            Theme.P = Palette.Get("thaghr"); Theme.Scale = 1f;
+            var f = new MainForm(null);
+            openAt.Invoke(f, new object[] { Database.Prophets, 3, new StoryReader.ReadFocus(Query: "فار التنور"), false });
+            return f;
+        });
+        yield return ("feature-bookmark", () =>
+        {
+            Theme.P = Palette.Get("raqq"); Theme.Scale = 1f;
+            Database.AddBookmark(Database.Prophets, 3, 0, Database.GetBody(Database.Prophets, 3).Split('\n')[1].Trim()[..60]);
+            var f = new MainForm(null);
+            var b = Database.Bookmarks().First();
+            openAt.Invoke(f, new object[] { b.Section, b.Ord, new StoryReader.ReadFocus(Snippet: b.Snippet, Block: b.Block), false });
+            return f;
+        });
+        yield return ("feature-favorites", () =>
+        {
+            Theme.P = Palette.Get("thaghr"); Theme.Scale = 1f;
+            var f = new MainForm(null);
+            f.ShowSection(MainForm.Favorites);
+            foreach (var b in Database.Bookmarks()) Database.RemoveBookmark(b.Id);   // تنظيف بعد الرسم: لا نترك بيانات تجريبية
+            return f;
+        });
+        yield return ("feature-plan-home", () =>
+        {
+            Theme.P = Palette.Get("sakina"); Theme.Scale = 1f;
+            Settings.PlanEnabled = true; Settings.PlanStart = DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd");
+            var f = new MainForm(null);
+            Settings.PlanEnabled = false; Settings.PlanStart = "";
+            return f;
+        });
         // محاكاة ١٢٥٪ و١٥٠٪: الخطوط تكبر كما تكبر مع DPI، والتخطيط يجب ألا يتداخل
         foreach (var scale in new[] { 1.25f, 1.5f })
             foreach (var page in pages)

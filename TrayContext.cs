@@ -25,6 +25,7 @@ public class TrayContext : ApplicationContext
     public TrayContext(bool startHidden)
     {
         _menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes };
+        _ui = SynchronizationContext.Current;   // إنشاء أول عنصر واجهة يثبّت سياق WinForms
         _menu.Items.Add("فتح ثغر", null, (_, _) => ShowMain());
         _menu.Items.Add("أرني تذكيراً الآن", null, (_, _) => ShowReminder(force: true));
         _snoozeItem = new ToolStripMenuItem("إيقاف التذكير مؤقتاً (ساعة)", null, (_, _) => ToggleSnooze());
@@ -58,7 +59,9 @@ public class TrayContext : ApplicationContext
 
     void OnClockChanged(object s, EventArgs e) => BeginOnUi(ScheduleNext);
     void OnPowerChanged(object s, Microsoft.Win32.PowerModeChangedEventArgs e) { if (e.Mode == Microsoft.Win32.PowerModes.Resume) BeginOnUi(ScheduleNext); }
-    void BeginOnUi(Action a) { try { _menu.BeginInvoke(a); } catch { } }
+    // SystemEvents تأتي من خيط آخر؛ القائمة قد لا يكون لها مقبض نافذة بعد، فنرسل عبر سياق خيط الواجهة نفسه
+    void BeginOnUi(Action a) => _ui?.Post(_ => { if (!_cleaned) a(); }, null);
+    SynchronizationContext _ui;
 
     void StyleMenu()
     {
@@ -160,6 +163,23 @@ public class TrayContext : ApplicationContext
             var evening = t != null ? t[3].AddMinutes(15) : day.AddMinutes(Settings.EveningAt);
             yield return new(morning, Note("حان وقت أذكار الصباح ☀", "اضغط هنا لفتحها"), "adhkar:morning");
             yield return new(evening, Note("حان وقت أذكار المساء", "اضغط هنا لفتحها"), "adhkar:evening");
+        }
+        if (t != null && Settings.RamadanMode && Settings.RamadanReminders && Hijri.IsRamadan(day, Settings.HijriAdjust))
+        {
+            if (Settings.SuhoorMinutes > 0)
+                yield return new(t[0].AddMinutes(-Settings.SuhoorMinutes),
+                    Note($"وقت السحور: الإمساك (أذان الفجر) الساعة {t[0]:HH:mm}", "«تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً» (متفق عليه)"), null);
+            if (Settings.IftarMinutes > 0)
+                yield return new(t[4].AddMinutes(-Settings.IftarMinutes),
+                    Note($"اقترب الإفطار ({t[4]:HH:mm})، أكثِر من الدعاء فللصائم دعوة", "«ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ» (أبو داود، وحسّنه الألباني)"), null);
+        }
+        if (Settings.PlanEnabled && ReadingPlan.IsReminderDay(day))
+        {
+            StoryRow next = null;
+            try { next = ReadingPlan.Get().Next; } catch (Exception ex) { Log.Error("Plan", ex); }
+            if (next != null)
+                yield return new(day.AddMinutes(Settings.PlanAt),
+                    Note($"خطة القراءة: موعد قصة جديدة ← {next.Title}", "اضغط هنا لتبدأ القراءة"), $"story:{next.Section}:{next.Ord}");
         }
         if (Settings.FridayReminders && day.DayOfWeek == DayOfWeek.Friday)
         {

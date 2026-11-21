@@ -15,14 +15,19 @@ static class Program
 #if DEBUG
         if (args.Length == 2 && args[0] == "--make-icon") { Logo.Export(args[1]); return; }
 #endif
+        // أداة اللقطات (تطوير فقط) تعمل بقفل خاص حتى لا تتعارض مع نسخة مفتوحة من البرنامج
+        string lockSuffix = "";
+#if DEBUG
+        if (args.Length == 2 && args[0] == "--snap") lockSuffix = "_snap" + Environment.ProcessId;
+#endif
         // نسخة واحدة فقط: التشغيل الثاني يُظهر نافذة النسخة الأولى ثم يخرج
-        using var mutex = new Mutex(true, MutexName, out bool createdNew);
+        using var mutex = new Mutex(true, MutexName + lockSuffix, out bool createdNew);
         if (!createdNew)
         {
             try { using var ev = EventWaitHandle.OpenExisting(ShowEventName); ev.Set(); } catch { }
             return;
         }
-        using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName + lockSuffix);
 
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => Log.Error("UI", e.Exception);

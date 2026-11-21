@@ -92,6 +92,13 @@ public static class Database
                  maxpct REAL NOT NULL DEFAULT 0,
                  PRIMARY KEY(section, ord));
                CREATE TABLE IF NOT EXISTS tasbih_daily(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
+               CREATE TABLE IF NOT EXISTS bookmarks(
+                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                 section TEXT NOT NULL,
+                 ord INTEGER NOT NULL,
+                 block INTEGER NOT NULL,
+                 snippet TEXT NOT NULL,
+                 created TEXT NOT NULL);
                DROP TABLE IF EXISTS prophet_stories;");
 
         // إعادة تعبئة المحتوى عند تغير النسخة فقط (التقدم في القراءة والإعدادات تبقى كما هي)
@@ -147,6 +154,7 @@ public static class Database
                 clean.CommandText = $"DELETE FROM progress WHERE (section, ord) IN ({stale}); " +
                                     $"DELETE FROM reading WHERE (section, ord) IN ({stale}); " +
                                     $"DELETE FROM favorites WHERE (section, ord) IN ({stale}); " +
+                                    $"DELETE FROM bookmarks WHERE (section, ord) IN ({stale}); " +
                                     "DROP TABLE temp.old_titles;";
                 clean.ExecuteNonQuery();
             }
@@ -425,6 +433,7 @@ public static class Database
     {
         ["settings"] = new[] { "k", "v" }, ["progress"] = new[] { "section", "ord" }, ["favorites"] = new[] { "section", "ord" },
         ["reading"] = new[] { "section", "ord", "pos", "maxpct" }, ["tasbih_daily"] = new[] { "day", "count" },
+        ["bookmarks"] = new[] { "id", "section", "ord", "block", "snippet", "created" },
     };
 
     /// <summary>كل بيانات المستخدم في ملف JSON واحد (المحتوى الديني لا يُنسخ لأنه داخل البرنامج)</summary>
@@ -566,7 +575,49 @@ public static class Database
         cmd.ExecuteNonQuery();
     }
 
-    public static void ClearFavorites() => Exec("DELETE FROM favorites;");
+    public static void ClearFavorites() => Exec("DELETE FROM favorites; DELETE FROM bookmarks;");
+
+    // ───────────── علامات الفقرات ─────────────
+
+    public record Bookmark(int Id, string Section, int Ord, int Block, string Snippet, string StoryTitle);
+
+    /// <summary>snippet = بداية نص الفقرة؛ يُستعمل لإيجادها حتى لو تغيّر ترتيب الفقرات بعد تحديث المحتوى</summary>
+    public static void AddBookmark(string section, int ord, int block, string snippet)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT INTO bookmarks(section,ord,block,snippet,created) VALUES($s,$o,$b,$t,$d)";
+        cmd.Parameters.AddWithValue("$s", section);
+        cmd.Parameters.AddWithValue("$o", ord);
+        cmd.Parameters.AddWithValue("$b", block);
+        cmd.Parameters.AddWithValue("$t", snippet.Length > 160 ? snippet[..160] : snippet);
+        cmd.Parameters.AddWithValue("$d", DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        cmd.ExecuteNonQuery();
+    }
+
+    public static void RemoveBookmark(int id)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM bookmarks WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>علامات قصة واحدة، أو كل العلامات (الأحدث أولاً) إذا كان section = null</summary>
+    public static List<Bookmark> Bookmarks(string section = null, int ord = 0)
+    {
+        var list = new List<Bookmark>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT b.id,b.section,b.ord,b.block,b.snippet,COALESCE(s.title,'') FROM bookmarks b " +
+                          "LEFT JOIN stories s ON s.section=b.section AND s.ord=b.ord" +
+                          (section != null ? " WHERE b.section=$s AND b.ord=$o ORDER BY b.block" : " ORDER BY b.id DESC");
+        if (section != null) { cmd.Parameters.AddWithValue("$s", section); cmd.Parameters.AddWithValue("$o", ord); }
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new Bookmark(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetString(4), r.GetString(5)));
+        return list;
+    }
 
     /// <summary>تصفير كل علامات «مقروء» وآخر موضع قراءة</summary>
     public static void ClearProgress()
@@ -611,9 +662,13 @@ public static class Database
             {
                 var s = ReadStory(r);
                 if (!Normalize(s.Title + " " + s.Subtitle + " " + s.Body).Contains(q)) continue;
-                string snippet = string.Join(" ", s.Body.Split('\n').Where(l => !l.StartsWith("## ") && l.Trim().Length > 0).Take(2));
+                // المقتطف = الفقرة التي وُجدت فيها الكلمات (أو بداية القصة إن كان التطابق في العنوان فقط)
+                var lines = s.Body.Split('\n').Select(l => l.Trim())
+                    .Where(l => l.Length > 0 && !l.StartsWith("المصادر:") && !l.StartsWith("مصادر الفصل:")).ToList();
+                string snippet = lines.FirstOrDefault(l => Normalize(l).Contains(q))?.TrimStart('#', ' ')
+                                 ?? string.Join(" ", lines.Where(l => !l.StartsWith("#")).Take(2));
                 if (snippet.Length > 420) snippet = snippet[..420] + "…";
-                result.Add(new Item(-s.Ord, s.Section, s.Title, snippet, s.Source.Trim('[', ']')));
+                result.Add(new Item(-s.Ord, s.Section, s.Title, snippet, "اضغط لفتح القصة عند هذا الموضع ←"));
             }
         }
         return result;

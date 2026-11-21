@@ -15,6 +15,10 @@ It works **100% offline**: no internet, no accounts, no telemetry. Everything (c
 - **Offline prayer times:** 54 Egyptian and Arab cities or manual coordinates, 5 calculation methods (default: Egyptian General Authority of Survey), Shafi'i/Hanafi Asr, per-prayer minute adjustments, reminders before and at adhan.
 - **Timed adhkar** after Fajr and Asr, and **Friday reminders** (al-Kahf, salawat, the hour of response).
 - **Tasbeeh:** daily goal, streak, 7-day history. Click or press Space to count.
+- **Ramadan mode** (automatic in Ramadan only): iftar and suhoor countdown on Home, gentle suhoor/iftar reminders, and Umm al-Qura's 120-minute Isha.
+- **Weekly reading plan:** one story every day / 2 days / 3 days / week, from the prophets, the Seerah or both, with a Home card ("next story", progress, ahead/behind) and a reminder that opens the story.
+- **Paragraph bookmarks:** right-click any paragraph → «ضع علامة». Bookmarks appear in «المفضلة» and in the chapters menu, and open exactly at that paragraph.
+- **Search opens the story at the matching paragraph** (highlighted).
 - **Show / hide diacritics.** The original text is never changed, and Quranic verses keep their diacritics by default.
 - **Arabic search** that ignores diacritics and أ/إ/آ، ة/ه، ى/ي differences.
 - **4 reading themes:** رَقّ (warm light), سَكينة (cool light), ليل (navy), **ثغر** (olive, default). All pass WCAG AA contrast.

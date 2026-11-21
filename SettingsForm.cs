@@ -97,7 +97,7 @@ public class SettingsForm : Form
         {
             if (!Confirm("سيتم إرجاع كل الإعدادات إلى قيمها الأصلية (لن يُمسّ تقدمك في القراءة ولا المفضلة ولا السبحة). متأكد؟")) return;
             Settings.ResetToDefaults();
-            BuildAll();
+            QueueRebuild();
         };
         _nav.Controls.Add(reset);
         ShowPage(_page);
@@ -184,7 +184,7 @@ public class SettingsForm : Form
                 Settings.ThemeKey = p.Key;
                 Settings.FollowWindows = false;
                 Save();
-                BuildAll();
+                QueueRebuild();
             };
             grid.Controls.Add(tc);
         }
@@ -208,7 +208,7 @@ public class SettingsForm : Form
             old?.Dispose();
         }
         var ui = new Slider(90, 140, 5, (int)Math.Round(Settings.UiScale * 100), v => ArabicText.Num(v) + "٪");
-        ui.Committed += v => { Settings.UiScale = v / 100.0; Save(); BuildAll(); };
+        ui.Committed += v => { Settings.UiScale = v / 100.0; Save(); QueueRebuild(); };
         f.Row("حجم خط الواجهة", "يكبّر القوائم والأزرار والبطاقات كلها", ui);
         var rs = new Slider(80, 180, 10, (int)Math.Round(Settings.ReaderScale * 100), v => ArabicText.Num(v) + "٪");
         rs.Changed += v => { Settings.ReaderScale = v / 100.0; UpdatePreview(); };
@@ -229,7 +229,16 @@ public class SettingsForm : Form
     {
         if (IsDisposed || Theme.P == _lastPalette) return;
         _lastPalette = Theme.P;
-        BeginInvoke(new Action(BuildAll));
+        QueueRebuild();
+    }
+
+    bool _rebuildQueued;
+    /// <summary>إعادة البناء بعد انتهاء الحدث الحالي: لا نحذف عنصراً أثناء تنفيذ نقرته، وطلبان متتاليان = بناء واحد</summary>
+    void QueueRebuild()
+    {
+        if (_rebuildQueued || IsDisposed) return;
+        _rebuildQueued = true;
+        BeginInvoke(new Action(() => { _rebuildQueued = false; if (!IsDisposed) BuildAll(); }));
     }
 
     // ═════════════ التذكيرات ═════════════
@@ -333,6 +342,16 @@ public class SettingsForm : Form
         }
         a.Full(adj);
 
+        var rc = Card("رمضان");
+        rc.Row("وضع رمضان", "يعمل تلقائياً في شهر رمضان فقط: عدّاد الإفطار والإمساك في الصفحة الرئيسية",
+            Tog(Settings.RamadanMode, v => Settings.RamadanMode = v));
+        rc.Row("تنبيه السحور والإفطار", "إشعار هادئ قبل الفجر للسحور، وقبل المغرب للإفطار (يحتاج تفعيل المواقيت)",
+            Tog(Settings.RamadanReminders, v => Settings.RamadanReminders = v));
+        rc.Row("تنبيه السحور قبل الفجر بـ", null, Combo(new[] { 15, 30, 45, 60, 90 }.Select(m => (m, ArabicText.Num(m) + " دقيقة")), Settings.SuhoorMinutes, v => Settings.SuhoorMinutes = v, 140));
+        rc.Row("تنبيه الإفطار قبل المغرب بـ", null, Combo(new[] { 5, 10, 15, 30 }.Select(m => (m, ArabicText.Num(m) + " دقيقة")), Settings.IftarMinutes, v => Settings.IftarMinutes = v, 140));
+        rc.Row("عشاء رمضان بتوقيت أم القرى", "العشاء بعد المغرب بساعتين في رمضان بدلاً من ساعة ونصف (لطريقة أم القرى فقط)",
+            Tog(Settings.RamadanIsha, v => { Settings.RamadanIsha = v; Refresh(); }));
+
         var t = Card("مواقيت اليوم والتاريخ الهجري");
         var hj = new Segments(new[] { "−١ يوم", "بدون", "+١ يوم" }, Math.Clamp(Settings.HijriAdjust + 1, 0, 2));
         hj.Changed += v => { Settings.HijriAdjust = v - 1; Save(); Refresh(); };
@@ -375,8 +394,37 @@ public class SettingsForm : Form
         resetRow.Controls.Add(resetBtn);
         r.Row("تصفير التقدم لقسم", null, resetRow);
 
+        var p = Card("خطة القراءة");
+        Control planStartLabel = null;
+        void UpdStart() { if (planStartLabel != null) ((Label)planStartLabel.Controls[0]).Text = "بدأت الخطة: " + (Settings.PlanEnabled ? ReadingPlan.Start.ToString("yyyy/MM/dd") : "—"); }
+        p.Row("تفعيل خطة القراءة", "قصة واحدة كل فترة بالترتيب، مع بطاقة في الصفحة الرئيسية وتذكير في موعدها",
+            Tog(Settings.PlanEnabled, v =>
+            {
+                Settings.PlanEnabled = v;
+                if (v && Settings.PlanStart.Length == 0) Settings.PlanStart = ReadingPlan.TodayText();
+                UpdStart();
+            }));
+        p.Row("ماذا تقرأ؟", null, Combo(new[] { ("prophets", "قصص الأنبياء"), ("seerah", "السيرة النبوية"), ("both", "الأنبياء ثم السيرة") }, Settings.PlanScope, v => Settings.PlanScope = v, 200));
+        int[] paces = { 1, 2, 3, 7 };
+        var pace = new Segments(new[] { "كل يوم", "كل يومين", "كل ٣ أيام", "كل أسبوع" }, Math.Max(0, Array.IndexOf(paces, Settings.PlanEveryDays)));
+        pace.Changed += v => { Settings.PlanEveryDays = paces[v]; Save(); };
+        p.Row("الوتيرة", "القصص الطويلة تحتاج ١٠–١٥ دقيقة؛ «كل أسبوع» مناسبة للبداية", pace);
+        p.Row("وقت التذكير", null, Combo(HalfHours(), Settings.PlanAt - Settings.PlanAt % 30, v => Settings.PlanAt = v, 120));
+        var restart = new UiButton("ابدأ الخطة من اليوم");
+        restart.Click += (_, _) =>
+        {
+            if (!Confirm("ستبدأ مواعيد الخطة من اليوم (القصص المقروءة تبقى محسوبة). متأكد؟")) return;
+            Settings.PlanStart = ReadingPlan.TodayText();
+            Save();
+            UpdStart();
+        };
+        planStartLabel = p.Row("بدء الخطة", null, restart);
+        UpdStart();
+
         var o = Card("أدوات القراءة");
         o.Row("المفضلة", "زر ☆ في القصص والأذكار، وقسم «المفضلة» في القائمة", Tog(Settings.FavoritesEnabled, v => Settings.FavoritesEnabled = v));
+        o.Row("العلامات على الفقرات", "زر الفأرة الأيمن على أي فقرة ← «ضع علامة»؛ تظهر في «المفضلة» وقائمة الفصول",
+            Tog(Settings.BookmarksEnabled, v => Settings.BookmarksEnabled = v));
         o.Row("أزرار تكبير/تصغير الخط", "في شريط أدوات صفحة القراءة", Tog(Settings.FontButtons, v => Settings.FontButtons = v));
         var clearFav = new UiButton("مسح كل المفضلة");
         clearFav.Click += (_, _) => { if (Confirm("سيتم حذف كل ما في المفضلة. متأكد؟")) Database.ClearFavorites(); };
@@ -406,7 +454,7 @@ public class SettingsForm : Form
             using var dlg = new OpenFileDialog { Filter = "نسخة ثغر الاحتياطية (*.thaghr.json)|*.thaghr.json|كل الملفات|*.*" };
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             if (!Confirm("ستُستبدل بياناتك الحالية بمحتوى النسخة الاحتياطية. متأكد؟")) return;
-            try { Database.Import(dlg.FileName); Settings.Load(); Save(); BuildAll(); Info("تمت الاستعادة."); }
+            try { Database.Import(dlg.FileName); Settings.Load(); Save(); QueueRebuild(); Info("تمت الاستعادة."); }
             catch (Exception ex) { Log.Error("Import", ex); Info("هذا الملف ليس نسخة احتياطية صالحة لثغر. لم يتغير شيء."); }
         };
         b.Row("استيراد", "يستبدل بياناتك الحالية (تُطلب موافقتك أولاً)", imp);

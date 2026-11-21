@@ -43,6 +43,17 @@ public class StoryReader : ScrollCanvas
     public event Action<double> ScaleChanged;
     /// <summary>موضع التمرير (٠–١) بعد توقف التمرير، للحفظ</summary>
     public event Action<double> PositionChanged;
+    /// <summary>طلب إضافة علامة (رقم الفقرة، بداية نصها) أو إزالة علامة (رقمها في القاعدة)</summary>
+    public event Action<int, string> BookmarkAdd;
+    public event Action<int> BookmarkRemove;
+
+    /// <summary>فقرة يُنتقل إليها عند الفتح: نص بحث، أو علامة محفوظة (بداية نصها ورقمها)</summary>
+    public record ReadFocus(string Query = null, string Snippet = null, int Block = -1);
+
+    int _highlight = -1;                                   // الفقرة المميّزة بعد البحث أو فتح علامة
+    readonly Dictionary<int, int> _marks = new();          // رقم الفقرة ← رقم العلامة في القاعدة
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool BookmarksOn { get; set; } = true;
 
     readonly System.Windows.Forms.Timer _saveTimer = new() { Interval = 1500 };
 
@@ -112,8 +123,10 @@ public class StoryReader : ScrollCanvas
     static readonly Regex QuoteRx = new(@"(﴿[^﴾]{12,}﴾(?:\s*\([^)]{2,40}\))?|«[^»]{20,}»)", RegexOptions.Compiled);
 
     /// <summary>body يُمرَّر منفصلاً (يُقرأ من القاعدة عند الفتح فقط). startPos = نسبة موضع البدء (٠ = البداية)</summary>
-    public void SetStory(StoryRow story, string body, string prevTitle, string nextTitle, bool isFav, double startPos)
+    public void SetStory(StoryRow story, string body, string prevTitle, string nextTitle, bool isFav, double startPos,
+                         ReadFocus focus = null, IEnumerable<Database.Bookmark> marks = null)
     {
+        _highlight = -1;
         _saveTimer.Stop();
         _isFav = isFav;
         _story = story;
@@ -126,12 +139,71 @@ public class StoryReader : ScrollCanvas
         _totalMinutes = ArabicText.ReadingMinutes(_body);
         ResetScroll();
         Relayout();
-        if (startPos > 0.02) ScrollTo((int)(startPos * ContentHeight) - Height);
+        SetMarks(marks);
+        int target = focus == null ? -1 : FindBlock(focus);
+        if (target >= 0) { _highlight = target; ScrollTo(_blocks[target].Y - Strip - 24); }
+        else if (startPos > 0.02) ScrollTo((int)(startPos * ContentHeight) - Height);
         Invalidate();
         CheckEnd();
     }
 
-    public void Clear() { _story = null; _body = ""; _blocks.Clear(); ContentHeight = 0; }
+    bool Markable(Block b) => b.Kind is Kind.Para or Kind.Verse or Kind.Hadith;
+
+    /// <summary>بالعلامة: بداية النص أولاً (يبقى صحيحاً لو تغيّر الترتيب)، ثم الرقم. بالبحث: أول فقرة تحتوي الكلمات</summary>
+    int FindBlock(ReadFocus f)
+    {
+        if (!string.IsNullOrEmpty(f.Snippet))
+        {
+            int i = _blocks.FindIndex(b => b.Raw.StartsWith(f.Snippet, StringComparison.Ordinal));
+            if (i >= 0) return i;
+        }
+        if (f.Block >= 0 && f.Block < _blocks.Count && Markable(_blocks[f.Block])) return f.Block;
+        if (!string.IsNullOrWhiteSpace(f.Query))
+        {
+            string q = ArabicText.Normalize(f.Query).Trim();
+            if (q.Length >= 2) return _blocks.FindIndex(b => ArabicText.Normalize(b.Raw).Contains(q));
+        }
+        return -1;
+    }
+
+    /// <summary>ربط العلامات المحفوظة بفقرات النص الحالي</summary>
+    public void SetMarks(IEnumerable<Database.Bookmark> marks)
+    {
+        _marks.Clear();
+        foreach (var m in marks ?? Enumerable.Empty<Database.Bookmark>())
+        {
+            int i = FindBlock(new ReadFocus(Snippet: m.Snippet, Block: m.Block));
+            if (i < 0 && m.Block < _blocks.Count) i = m.Block;
+            if (i >= 0) _marks[i] = m.Id;
+        }
+        Invalidate();
+    }
+
+    static string SnippetOf(string raw) => raw.Length > 160 ? raw[..160] : raw;
+
+    int BlockAt(Point p)
+    {
+        int y = p.Y + ScrollY;
+        return _blocks.FindIndex(b => Markable(b) && y >= b.Y && y <= b.Y + b.H);
+    }
+
+    void ShowBlockMenu(int i, Point at)
+    {
+        var b = _blocks[i];
+        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
+        if (BookmarksOn)
+        {
+            if (_marks.TryGetValue(i, out int id))
+                menu.Items.Add(new ToolStripMenuItem("إزالة العلامة من هذه الفقرة", null, (_, _) => { _marks.Remove(i); BookmarkRemove?.Invoke(id); Invalidate(); }) { ForeColor = Theme.Text });
+            else
+                menu.Items.Add(new ToolStripMenuItem("🔖 ضع علامة على هذه الفقرة", null, (_, _) => BookmarkAdd?.Invoke(i, SnippetOf(b.Raw))) { ForeColor = Theme.Text });
+        }
+        menu.Items.Add(new ToolStripMenuItem("نسخ الفقرة", null, (_, _) => { try { Clipboard.SetText(b.Raw); } catch { } }) { ForeColor = Theme.Text });
+        menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
+        menu.Show(this, at);
+    }
+
+    public void Clear() { _story = null; _body = ""; _blocks.Clear(); _marks.Clear(); _highlight = -1; ContentHeight = 0; }
 
     void Parse(string body)
     {
@@ -387,6 +459,12 @@ public class StoryReader : ScrollCanvas
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
+        if (e.Button == MouseButtons.Right && e.Y > Strip)
+        {
+            int bi = BlockAt(e.Location);
+            if (bi >= 0) ShowBlockMenu(bi, e.Location);
+            return;
+        }
         if (e.Button != MouseButtons.Left) return;
         switch (ToolAt(e.Location))
         {
@@ -410,7 +488,7 @@ public class StoryReader : ScrollCanvas
     public void ShowChapters()
     {
         var chapters = _blocks.Where(b => b.Kind == Kind.Chapter).ToList();
-        if (chapters.Count == 0) return;
+        if (chapters.Count == 0 && _marks.Count == 0) return;
         var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = Theme.Font(10.5f), Renderer = new ThemedMenuRenderer(), BackColor = Theme.Card };
         int current = chapters.FindLastIndex(b => b.Y <= ScrollY + Strip + 40);
         for (int i = 0; i < chapters.Count; i++)
@@ -420,6 +498,20 @@ public class StoryReader : ScrollCanvas
             var item = new ToolStripMenuItem($"{ArabicText.Num(i + 1)}. {b.Text}{time}") { ForeColor = Theme.Text, Checked = i == current };
             item.Click += (_, _) => ScrollTo(b.Y - Strip - 12);
             menu.Items.Add(item);
+        }
+        // علامات هذه القصة في آخر القائمة
+        if (BookmarksOn && _marks.Count > 0)
+        {
+            if (menu.Items.Count > 0) menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripMenuItem("العلامات 🔖") { Enabled = false });
+            foreach (var i in _marks.Keys.Where(k => k < _blocks.Count).OrderBy(k => k))
+            {
+                var b = _blocks[i];
+                string t = b.Text.Length > 60 ? b.Text[..60] + "…" : b.Text;
+                var item = new ToolStripMenuItem("🔖 " + t) { ForeColor = Theme.Text };
+                item.Click += (_, _) => { _highlight = i; ScrollTo(b.Y - Strip - 24); Invalidate(); };
+                menu.Items.Add(item);
+            }
         }
         menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
         var r = _tools[Tool.Chapters];
@@ -451,10 +543,19 @@ public class StoryReader : ScrollCanvas
         using (var pen = new Pen(Theme.Gold, 1.5f))
             g.DrawLine(pen, x + w - 90, y + 8, x + w, y + 8);
 
-        foreach (var b in _blocks)
+        for (int bi = 0; bi < _blocks.Count; bi++)
         {
+            var b = _blocks[bi];
             int by = b.Y - sy;
             if (by + b.H < 0 || by > Height) continue;
+            // الفقرة المطلوبة (من البحث أو العلامة) بخلفية التحديد الموحّدة
+            if (bi == _highlight) Ui.DrawSelection(g, new Rectangle(x - 12, by - 6, w + 18, b.H + 12), true, false);
+            // شريط العلامة في الهامش الأيمن
+            if (BookmarksOn && _marks.ContainsKey(bi))
+            {
+                using var br = new SolidBrush(Theme.Gold);
+                g.FillPolygon(br, new[] { new Point(x + w + 10, by), new Point(x + w + 20, by), new Point(x + w + 20, by + 22), new Point(x + w + 15, by + 16), new Point(x + w + 10, by + 22) });
+            }
             switch (b.Kind)
             {
                 case Kind.Chapter:
@@ -465,6 +566,11 @@ public class StoryReader : ScrollCanvas
                 case Kind.Para: DrawLines(g, b, x, by, w, Theme.Text); break;
                 default: DrawQuote(g, b, new Rectangle(x, by, w, b.H)); break;
             }
+            // إطار رفيع فوق الفقرة المطلوبة (صناديق الآيات تغطي خلفية التحديد)
+            if (bi == _highlight)
+                using (var pen = new Pen(Theme.Accent, 2f))
+                using (var path = Theme.RoundRect(new Rectangle(x - 12, by - 6, w + 18, b.H + 12), Ui.Radius))
+                    g.DrawPath(pen, path);
         }
 
         if (_srcH > 0)
