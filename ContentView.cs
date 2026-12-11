@@ -126,7 +126,7 @@ public class ContentView : ScrollCanvas
             menu.Items.Add(new ToolStripMenuItem("حذف العلامة", null, (_, _) => BookmarkRemove?.Invoke(c.Item)) { ForeColor = Theme.Text });
         if (c.Item.Id > 0 && c.Item.Category != BookmarkCategory && Settings.FavoritesEnabled)
             menu.Items.Add(new ToolStripMenuItem(_favs.Contains(c.Item.Id) ? "إزالة من المفضلة" : "إضافة إلى المفضلة ★", null, (_, _) => FavToggled?.Invoke(c.Item)) { ForeColor = Theme.Text });
-        menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
+        menu.Closed += (_, _) => BeginInvoke(new Action(() => { var f = menu.Font; menu.Dispose(); f.Dispose(); }));   // الخط أُنشئ لهذه القائمة وحدها
         menu.Show(this, e.Location);
     }
 

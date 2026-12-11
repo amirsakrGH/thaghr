@@ -21,7 +21,7 @@ public class TrayContext : ApplicationContext
     float _scale = Theme.Scale;
 
     /// <summary>حدث مجدول: إشعار (Toast) أو عمل صامت (Run) مثل تبديل السمة الليلية</summary>
-    record Scheduled(DateTime At, Item Toast, string OpenSection, Action Run = null);
+    record Scheduled(DateTime At, Item Toast, string OpenSection, Action Run = null, bool Adhan = false);
 
     public TrayContext(bool startHidden)
     {
@@ -165,7 +165,7 @@ public class TrayContext : ApplicationContext
                     yield return new(t[i].AddMinutes(-Settings.PreAdhanMinutes),
                         Note($"بقي {ArabicText.Num(Settings.PreAdhanMinutes)} {(Settings.PreAdhanMinutes <= 10 ? "دقائق" : "دقيقة")} على صلاة {name} ({t[i]:HH:mm})", "تهيّأ بالوضوء، فالصلاة على وقتها من أحب الأعمال إلى الله"), null);
                 if (Settings.AdhanNotify)
-                    yield return new(t[i], Note($"حان الآن وقت صلاة {name}", verse), null);
+                    yield return new(t[i], Note($"حان الآن وقت صلاة {name}", verse), null, Adhan: true);
             }
         }
         if (Settings.TimedAdhkar)
@@ -241,8 +241,17 @@ public class TrayContext : ApplicationContext
         // بعد سكون طويل: نتجاهل ما فات بأكثر من ١٠ دقائق بدل عرض سيل من الإشعارات القديمة
         // الأعمال الصامتة (تبديل السمة) تُنفَّذ دائماً حتى لو تأخرت أو كان التذكير متوقفاً
         foreach (var e in due.Where(e => e.Run != null)) e.Run();
-        var show = due.Where(e => e.Toast != null && now - e.At < TimeSpan.FromMinutes(10)).LastOrDefault();
-        if (show != null && !Silenced) Toast(show.Toast, show.OpenSection);
+        // كل ما حلّ معاً يظهر متتابعاً (الإشعار الواحد يُغلق سابقه)، والأذان يتجاوز الهدوء إن اختار المستخدم ذلك
+        var shows = due.Where(e => e.Toast != null && now - e.At < TimeSpan.FromMinutes(10) &&
+                                   (!Silenced || e.Adhan && Settings.AdhanThroughQuiet)).ToList();
+        for (int i = 0; i < shows.Count; i++)
+        {
+            var e = shows[i];
+            if (i == 0) { Toast(e.Toast, e.OpenSection); continue; }
+            var later = new System.Windows.Forms.Timer { Interval = i * 7000 };
+            later.Tick += (_, _) => { later.Dispose(); if (!_cleaned) Toast(e.Toast, e.OpenSection); };
+            later.Start();
+        }
         UpdateSnoozeItems();
         ScheduleNext();
     }

@@ -273,9 +273,10 @@ public class SettingsForm : Form
         c.Row("تجربة", null, test);
 
         var q = Card("أوقات الهدوء");
-        q.Row("تفعيل أوقات الهدوء", "لا تظهر أي إشعارات في هذه الفترة (ويمكن الإيقاف ساعة من أيقونة الساعة)", Tog(Settings.QuietEnabled, v => Settings.QuietEnabled = v));
+        q.Row("تفعيل أوقات الهدوء", "لا تظهر التذكيرات في هذه الفترة (ويمكن الإيقاف ساعة من أيقونة الساعة)", Tog(Settings.QuietEnabled, v => Settings.QuietEnabled = v));
         q.Row("من", null, Combo(HalfHours(), Settings.QuietFrom - Settings.QuietFrom % 30, v => Settings.QuietFrom = v, 120));
         q.Row("إلى", null, Combo(HalfHours(), Settings.QuietTo - Settings.QuietTo % 30, v => Settings.QuietTo = v, 120));
+        q.Row("الأذان يظهر رغم الهدوء", "تنبيه دخول وقت الصلاة لا يُكتم في أوقات الهدوء ولا عند الإيقاف المؤقت", Tog(Settings.AdhanThroughQuiet, v => Settings.AdhanThroughQuiet = v));
 
         var s = Card("تذكيرات خاصة");
         s.Row("مواسم التقويم الهجري", "العشر من ذي الحجة، يوم عرفة، تاسوعاء وعاشوراء، والأيام البيض كل شهر (أحاديث صحيحة)",
@@ -490,7 +491,12 @@ public class SettingsForm : Form
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             try
             {
-                int n = CorrectionPacks.Import(dlg.FileName);
+                // الحزمة غير موقّعة: يرى المستخدم ما سيتغير بالضبط قبل أن يحل محل النص الأصلي
+                int n = CorrectionPacks.Import(dlg.FileName, changes => Confirm(
+                    "ستغيّر هذه الحزمة النصوص التالية، وستظهر في القارئ بعلامة «نص مصحَّح على هذا الجهاز»:\n\n• " +
+                    string.Join("\n• ", changes.Take(15)) + (changes.Count > 15 ? $"\n… و{ArabicText.Num(changes.Count - 15)} غيرها" : "") +
+                    "\n\nثبّتها فقط إن كانت من مراجع تثق به. هل تريد التثبيت؟"));
+                if (n == 0) return;
                 Settings.Save();   // يحدّث النافذة الرئيسية بالنص الجديد
                 ((Label)cpInfo.Controls[0]).Text = "التصحيحات المثبتة: " + ArabicText.Num(CorrectionPacks.Count);
                 Info($"تم تثبيت {ArabicText.Num(n)} ملف تصحيح.");

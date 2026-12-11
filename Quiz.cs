@@ -8,7 +8,16 @@ public static class Quiz
     static Dictionary<(string, int), List<Question>> _all;
 
     public static List<Question> For(string section, int ord) =>
-        (_all ??= Parse(CorrectionPacks.QuizOverride() ?? ReadResource())).GetValueOrDefault((section, ord)) ?? new List<Question>();
+        (_all ??= Load()).GetValueOrDefault((section, ord)) ?? new List<Question>();
+
+    /// <summary>الأسئلة المدمجة، وأسئلة الحزم تحل محل أسئلة القصص المذكورة فيها فقط</summary>
+    static Dictionary<(string, int), List<Question>> Load()
+    {
+        var all = Parse(ReadResource());
+        string fix = CorrectionPacks.QuizOverride();
+        if (fix != null) foreach (var (k, v) in Parse(fix)) all[k] = v;
+        return all;
+    }
 
     /// <summary>بعد تثبيت حزمة تصحيح فيها أسئلة</summary>
     public static void Reset() => _all = null;

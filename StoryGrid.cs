@@ -12,7 +12,8 @@ public class StoryGrid : ScrollCanvas
 
     List<IndexItem> _items = new();
 
-    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+    List<(string Name, Rectangle Bounds)> _accCache;   // يُفرَّغ مع كل تخطيط
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() => _accCache ??=
         _cards.Select(c =>
         {
             var it = _items[c.Index];
@@ -28,8 +29,6 @@ public class StoryGrid : ScrollCanvas
     /// <summary>البطاقة ومساحات نصوصها (كل بطاقات الصف بنفس المساحات فتتحاذى النصوص)</summary>
     readonly List<(Rectangle R, int Index, int Top, int TitleH, int CapH, int SubH, bool Cut)> _cards = new();
     readonly ToolTip _tip = new();
-    float K => DeviceDpi / 96f;
-    int S(int v) => (int)Math.Round(v * K);
     readonly List<(Rectangle R, string Text)> _headers = new();
     int _hover = -1;
 
@@ -74,6 +73,7 @@ public class StoryGrid : ScrollCanvas
     {
         _cards.Clear();
         _headers.Clear();
+        _accCache = null;
         var vp = Viewport;
         int pad = S(Pad), gap = S(Gap);
         int usable = Math.Max(S(MinCardW), vp.Width - 2 * pad);

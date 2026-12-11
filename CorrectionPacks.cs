@@ -11,7 +11,8 @@ public static class CorrectionPacks
 {
     public static string Dir => Path.Combine(Database.DataDir, "packs");
     static readonly string[] Sections = { "prophets", "seerah", "kids" };
-    const long MaxPackBytes = 10_000_000, MaxEntryBytes = 1_000_000;
+    const long MaxPackBytes = 10_000_000, MaxEntryBytes = 1_000_000, MaxTotalBytes = 20_000_000;
+    const int MaxEntries = 200;   // حزمة صغيرة مضغوطة قد تحوي آلاف الملفات المكررة فتملأ الذاكرة
 
     /// <summary>يتحقق من الحزمة كلها ويعيد ملفاتها (مسار آمن ← نص)، أو يرمي خطأ يشرح السبب. لا يكتب شيئاً</summary>
     public static Dictionary<string, string> Validate(Stream zip)
@@ -20,12 +21,15 @@ public static class CorrectionPacks
         var orders = new HashSet<(string, int)>();
         HashSet<(string, int)> embedded = null;
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true);
+        if (archive.Entries.Count > MaxEntries) throw new InvalidDataException("الحزمة فيها ملفات كثيرة جداً");
+        long total = 0;
         foreach (var e in archive.Entries)
         {
             if (e.FullName.EndsWith('/')) continue;   // مجلد
             if (e.Length > MaxEntryBytes) throw new InvalidDataException($"الملف «{e.FullName}» كبير جداً");
             var parts = e.FullName.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
             string text = ReadLimited(e);
+            if ((total += text.Length * 2L) > MaxTotalBytes) throw new InvalidDataException("محتوى الحزمة كبير جداً");
             if (parts.Length == 1 && parts[0] == "quiz.txt")
             {
                 if (Quiz.Parse(text).Count == 0) throw new InvalidDataException("ملف الأسئلة فارغ أو غير صالح");
@@ -66,12 +70,30 @@ public static class CorrectionPacks
         return System.Text.Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length).TrimStart('﻿');
     }
 
-    /// <summary>استيراد حزمة: تحقق كامل أولاً، ثم حفظ الملفات (تحل محل تصحيحات سابقة بنفس الاسم)، ثم إعادة تحميل المحتوى</summary>
-    public static int Import(string path)
+    /// <summary>ما ستغيّره الحزمة، بعناوين القصص المدمجة (لعرضه على المستخدم قبل التثبيت)</summary>
+    public static List<string> Describe(Dictionary<string, string> files)
+    {
+        var titles = StoryData.All().ToDictionary(s => (s.Section, s.Ord), s => s.Title);
+        var list = new List<string>();
+        foreach (var (rel, text) in files)
+        {
+            if (rel == "quiz.txt") { list.Add("أسئلة «اختبر نفسك» لـ " + ArabicText.Num(Quiz.Parse(text).Count) + " قصة"); continue; }
+            var d = ContentFiles.Parse(rel.Split('/')[0], text);
+            string name = SectionName(d.Section);
+            list.Add(titles.TryGetValue((d.Section, d.Order), out var t) ? $"{name}: {t}" : $"{name}: {d.Title} (قصة جديدة)");
+        }
+        return list;
+    }
+
+    static string SectionName(string s) => s switch { "prophets" => "قصص الأنبياء", "seerah" => "السيرة", "kids" => "قصص الأطفال", _ => s };
+
+    /// <summary>استيراد حزمة: تحقق كامل أولاً، ثم موافقة المستخدم على ما سيتغير، ثم حفظ الملفات، ثم إعادة تحميل المحتوى. يعيد ٠ إن رفض</summary>
+    public static int Import(string path, Func<List<string>, bool> confirm = null)
     {
         if (new FileInfo(path).Length > MaxPackBytes) throw new InvalidDataException("الحزمة كبيرة جداً");
         Dictionary<string, string> files;
         using (var fs = File.OpenRead(path)) files = Validate(fs);
+        if (confirm != null && !confirm(Describe(files))) return 0;
         // تصحيح سابق لنفس القصة باسم ملف آخر يُحذف، فلا يبقى ملفان بنفس الرقم
         foreach (var (rel, text) in files)
         {
@@ -88,7 +110,9 @@ public static class CorrectionPacks
         {
             string target = Path.Combine(Dir, rel.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(target));
-            File.WriteAllText(target, text, System.Text.Encoding.UTF8);
+            // أسئلة حزمة سابقة تبقى: الجديدة تُلحق بعدها، والقصة المكررة يغلب فيها الأحدث (Quiz.Parse)
+            string content = rel == "quiz.txt" && File.Exists(target) ? File.ReadAllText(target, System.Text.Encoding.UTF8) + "\n" + text : text;
+            File.WriteAllText(target, content, System.Text.Encoding.UTF8);
         }
         Database.ReloadContent();
         Quiz.Reset();
@@ -126,6 +150,9 @@ public static class CorrectionPacks
             }
         }
     }
+
+    /// <summary>قصة نصها من حزمة تصحيح مثبتة على هذا الجهاز (تُميَّز في القارئ)</summary>
+    public static bool IsFixed(string section, int ord) => Docs().Any(d => d.Section == section && d.Order == ord);
 
     public static string QuizOverride()
     {

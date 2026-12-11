@@ -24,6 +24,10 @@ public abstract class ScrollCanvas : Control
         TabStop = true;
     }
 
+    /// <summary>مقياس البكسلات الثابتة: DPI الشاشة × حجم خط الواجهة من الإعدادات (الخطوط تكبر بالاثنين)</summary>
+    protected float K => DeviceDpi / 96f * Theme.Scale;
+    protected int S(int v) => (int)Math.Round(v * K);
+
     protected int ScrollY => _scrollY;
     protected int ContentHeight
     {
@@ -184,7 +188,9 @@ public abstract class ScrollCanvas : Control
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
-        ScrollTo(_scrollY - e.Delta * 70 / 120);
+        // ٢٣ بكسلاً لكل سطر من إعداد ويندوز «عدد الأسطر لكل نقرة» (الافتراضي ٣ ≈ ٧٠ بكسلاً كما كان)
+        int lines = SystemInformation.MouseWheelScrollLines;
+        ScrollTo(_scrollY - (lines < 0 ? e.Delta * Height / 120 : e.Delta * S(23) * Math.Max(1, lines) / 120));
     }
 
     protected override void OnMouseDown(MouseEventArgs e)

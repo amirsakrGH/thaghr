@@ -49,6 +49,16 @@ public class ArabicTextTests
 
 public class PrayerTimesTests
 {
+    /// <summary>لندن في يونيو: الشمس لا تنزل ١٨° فكان الفجر يقع عند منتصف الليل الشمسي (~٠١:٠٠). الحد = ١٨/٦٠ من الليل</summary>
+    [Fact]
+    public void HighLatitudeFajrAndIshaStayWithinTheNight()
+    {
+        var t = PrayerTimes.Compute(new DateTime(2026, 6, 21), 51.5074, -0.1278, 1, PrayerTimes.Method("mwl"), false);
+        Assert.InRange(t[0].TimeOfDay, TimeSpan.FromHours(2), TimeSpan.FromHours(3));          // الفجر نحو ٠٢:٢٠
+        Assert.InRange(t[5].TimeOfDay, new TimeSpan(22, 45, 0), new TimeSpan(23, 59, 0));    // العشاء نحو ٢٣:٣٠
+        Assert.True(t[0] < t[1] && t[4] < t[5]);
+    }
+
     // المرجع: api.aladhan.com (الهيئة المصرية method=5، أم القرى method=4)، جُلبت أثناء التطوير
     [Theory]
     [InlineData(30.0444, 31.2357, "Egypt Standard Time", "egypt", 2026, 6, 21, "04:08 05:54 12:57 16:32 19:59 21:33")]
@@ -412,6 +422,66 @@ public class CorrectionPackTests
             Assert.True(Database.TryInit());
             Assert.Equal("older backup", File.ReadAllText(Path.Combine(dir, "thaghr.db.corrupt")));
             Assert.Single(Directory.GetFiles(dir, "thaghr.db.corrupt-*"));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Fact]
+    public void RejectsPackWithTooManyFiles() =>
+        Assert.Throws<InvalidDataException>(() => CorrectionPacks.Validate(
+            Zip(Enumerable.Range(1, 201).Select(i => ($"kids/{i}.md", $"title: ق\norder: {i}\n---\nنص")).ToArray())));
+
+    /// <summary>كان quiz.txt في حزمة يحل محل كل الأسئلة؛ الآن يحل محل أسئلة القصص المذكورة فيه فقط</summary>
+    [Fact]
+    public void PackQuizReplacesOnlyItsStories()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-pack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(Path.Combine(dir, "packs"));
+            File.WriteAllText(Path.Combine(dir, "packs", "quiz.txt"), "@ prophets 3\n? سؤال مصحّح\n+ نعم\n- لا\n");
+            Quiz.Reset();
+            Assert.Equal("سؤال مصحّح", Assert.Single(Quiz.For("prophets", 3)).Text);
+            Assert.Equal(3, Quiz.For("prophets", 1).Count);
+        }
+        finally { Database.DataDir = old; Quiz.Reset(); Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void ImportShowsChangesAndCanBeDeclined()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-pack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, "thaghr.db"), Array.Empty<byte>());
+            Assert.True(Database.TryInit());
+            string pack = Path.Combine(dir, "p.thaghr-pack");
+            using (var z = Zip(("prophets/03-nuh.md", Good))) File.WriteAllBytes(pack, z.ToArray());
+            List<string> shown = null;
+            Assert.Equal(0, CorrectionPacks.Import(pack, c => { shown = c; return false; }));
+            Assert.Equal("قصص الأنبياء: نوح", Assert.Single(shown));
+            Assert.Equal(0, CorrectionPacks.Count);
+            Assert.Equal(1, CorrectionPacks.Import(pack, _ => true));
+            Assert.True(CorrectionPacks.IsFixed("prophets", 3));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Fact]
+    public void SearchFindsStoriesIgnoringDiacriticsAndHamza()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-db-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, "thaghr.db"), Array.Empty<byte>());
+            Assert.True(Database.TryInit());
+            Assert.Contains(Database.Search("ابراهيم"), r => r.Category == Database.Prophets && r.Title == "إبراهيم");
+            Assert.Empty(Database.Search("ا"));
         }
         finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
     }

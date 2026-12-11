@@ -11,7 +11,12 @@ public class HomeView : ScrollCanvas
     readonly List<(int Y, int H, Section S, int BodyH, int NoteH, int TitleH)> _layout = new();
     Font _title, _body, _big, _note, _link;
     int _hover = -1;
-    const int Pad = 22, Gap = 16, Inner = 18, MaxW = 860;
+    // بكسلات عند ٩٦ DPI؛ تكبر مع الشاشة وحجم خط الواجهة مثل الخطوط
+    int Pad => S(22);
+    int Gap => S(16);
+    int Inner => S(18);
+    int MaxW => S(860);
+    int LinkH => Math.Max(S(36), _link.Height + S(8));
 
     const TextFormatFlags Flags = TextFormatFlags.Right | TextFormatFlags.RightToLeft | TextFormatFlags.WordBreak |
                                   TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
@@ -37,12 +42,13 @@ public class HomeView : ScrollCanvas
         Invalidate();
     }
 
-    int CardW => Math.Max(280, Math.Min(MaxW, Viewport.Width - 2 * Pad));
+    int CardW => Math.Max(S(280), Math.Min(MaxW, Viewport.Width - 2 * Pad));
     int CardX => Viewport.X + (Viewport.Width - CardW) / 2;
 
     protected override void Relayout()
     {
         _layout.Clear();
+        _accCache = null;
         int tw = CardW - 2 * Inner - 8, y = Pad;
         foreach (var s in _sections)
         {
@@ -50,7 +56,7 @@ public class HomeView : ScrollCanvas
             int th = TextRenderer.MeasureText(s.Title, _title, new Size(tw, 1000), Flags).Height;
             int bh = string.IsNullOrEmpty(s.Body) ? 0 : TextRenderer.MeasureText(s.Body, bodyFont, new Size(tw, 5000), Flags).Height;
             int nh = string.IsNullOrEmpty(s.Note) ? 0 : TextRenderer.MeasureText(s.Note, _note, new Size(tw, 2000), Flags).Height;
-            int h = Inner + th + (bh > 0 ? 8 + bh : 0) + (nh > 0 ? 8 + nh : 0) + (s.Action != null ? 14 + 36 : 0) + Inner;
+            int h = Inner + th + (bh > 0 ? 8 + bh : 0) + (nh > 0 ? 8 + nh : 0) + (s.Action != null ? S(14) + LinkH : 0) + Inner;
             _layout.Add((y, h, s, bh, nh, th));
             y += h + Gap;
         }
@@ -78,7 +84,8 @@ public class HomeView : ScrollCanvas
     }
 
     // قارئ الشاشة: كل بطاقة عنصر، و Enter ينفّذ زرها
-    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() =>
+    List<(string Name, Rectangle Bounds)> _accCache;   // يُفرَّغ مع كل تخطيط
+    protected override IReadOnlyList<(string Name, Rectangle Bounds)> AccItems() => _accCache ??=
         _layout.Select(l => (string.Join(". ", new[] { l.S.Title, l.S.Body, l.S.Note, l.S.Action == null ? null : "زر: " + l.S.Action.Label }
                                 .Where(t => !string.IsNullOrEmpty(t))), new Rectangle(CardX, l.Y, CardW, l.H))).ToList();
 
@@ -102,13 +109,13 @@ public class HomeView : ScrollCanvas
             Rectangle linkRect = Rectangle.Empty;
             if (s.Action != null)
             {
-                int lw = TextRenderer.MeasureText(s.Action.Label, _link).Width + 36;
-                linkRect = new Rectangle(r.Right - Inner - lw - 4, r.Bottom - Inner - 36, lw, 36);
+                int lw = TextRenderer.MeasureText(s.Action.Label, _link).Width + S(36);
+                linkRect = new Rectangle(r.Right - Inner - lw - S(4), r.Bottom - Inner - LinkH, lw, LinkH);
                 _links.Add((linkRect, s.Action.Go));
             }
             if (r.Bottom < 0 || r.Y > Height) continue;
             using (var path = Theme.RoundRect(r, 12)) { g.FillPath(card, path); g.DrawPath(border, path); }
-            g.FillRectangle(gold, r.Right - 5, r.Y + 14, 3, h - 28);
+            g.FillRectangle(gold, r.Right - S(5), r.Y + S(14), S(3), h - S(28));
             TextRenderer.DrawText(g, s.Title, _title, new Rectangle(x, y, tw, th), Theme.Gold, Flags);
             y += th;
             if (bh > 0) { y += 8; TextRenderer.DrawText(g, s.Body, s.Big ? _big : _body, new Rectangle(x, y, tw, bh), Theme.Text, Flags); y += bh; }

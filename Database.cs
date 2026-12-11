@@ -68,6 +68,7 @@ public static class Database
 
     static void Init()
     {
+        _searchIdx = default;   // المحتوى قد يتغير (تحديث أو حزمة تصحيح)
         Directory.CreateDirectory(DataDir);
         _connStr = new SqliteConnectionStringBuilder { DataSource = DbPath }.ToString();
 
@@ -709,40 +710,49 @@ public static class Database
     public static string Normalize(string s) => ArabicText.Normalize(s);
 
     /// <summary>بحث في الأذكار والأدعية والقصص (ما عدا رسائل التذكير)</summary>
-    public static List<Item> Search(string query)
+    /// <summary>نصوص البحث مطبّعة مرة واحدة (بدلاً من تطبيع كل المحتوى مع كل حرف يُكتب)</summary>
+    static (List<(Item It, string Norm)> Items, List<(StoryRow S, string Norm)> Stories) _searchIdx;
+
+    static (List<(Item It, string Norm)>, List<(StoryRow S, string Norm)>) SearchIndex()
     {
-        string q = Normalize(query).Trim();
-        var result = new List<Item>();
-        if (q.Length < 2) return result;
+        if (_searchIdx.Items != null) return _searchIdx;
+        var items = new List<(Item, string)>();
+        var stories = new List<(StoryRow, string)>();
         using var c = Open();
         using (var cmd = c.CreateCommand())
         {
             cmd.CommandText = "SELECT id,category,title,body,source FROM items WHERE category<>$r ORDER BY id";
             cmd.Parameters.AddWithValue("$r", Reminder);
             using var r = cmd.ExecuteReader();
-            while (r.Read())
-            {
-                string title = r.GetString(2), body = r.GetString(3);
-                if (Normalize(title).Contains(q) || Normalize(body).Contains(q))
-                    result.Add(ReadItem(r));
-            }
+            while (r.Read()) { var it = ReadItem(r); items.Add((it, Normalize(it.Title) + "\n" + Normalize(it.Body))); }
         }
         using (var cmd = c.CreateCommand())
         {
             cmd.CommandText = "SELECT section,ord,grp,title,subtitle,body,source FROM stories ORDER BY section,ord";
             using var r = cmd.ExecuteReader();
-            while (r.Read())
-            {
-                var s = ReadStory(r);
-                if (!Normalize(s.Title + " " + s.Subtitle + " " + s.Body).Contains(q)) continue;
-                // المقتطف = الفقرة التي وُجدت فيها الكلمات (أو بداية القصة إن كان التطابق في العنوان فقط)
-                var lines = s.Body.Split('\n').Select(l => l.Trim())
-                    .Where(l => l.Length > 0 && !l.StartsWith("المصادر:") && !l.StartsWith("مصادر الفصل:")).ToList();
-                string snippet = lines.FirstOrDefault(l => Normalize(l).Contains(q))?.TrimStart('#', ' ')
-                                 ?? string.Join(" ", lines.Where(l => !l.StartsWith("#")).Take(2));
-                if (snippet.Length > 420) snippet = snippet[..420] + "…";
-                result.Add(new Item(-s.Ord, s.Section, s.Title, snippet, "اضغط لفتح القصة عند هذا الموضع ←"));
-            }
+            while (r.Read()) { var s = ReadStory(r); stories.Add((s, Normalize(s.Title + " " + s.Subtitle + " " + s.Body))); }
+        }
+        return _searchIdx = (items, stories);
+    }
+
+    public static List<Item> Search(string query)
+    {
+        string q = Normalize(query).Trim();
+        var result = new List<Item>();
+        if (q.Length < 2) return result;
+        var (items, stories) = SearchIndex();
+        foreach (var (it, norm) in items)
+            if (norm.Contains(q)) result.Add(it);
+        foreach (var (s, norm) in stories)
+        {
+            if (!norm.Contains(q)) continue;
+            // المقتطف = الفقرة التي وُجدت فيها الكلمات (أو بداية القصة إن كان التطابق في العنوان فقط)
+            var lines = s.Body.Split('\n').Select(l => l.Trim())
+                .Where(l => l.Length > 0 && !l.StartsWith("المصادر:") && !l.StartsWith("مصادر الفصل:")).ToList();
+            string snippet = lines.FirstOrDefault(l => Normalize(l).Contains(q))?.TrimStart('#', ' ')
+                             ?? string.Join(" ", lines.Where(l => !l.StartsWith("#")).Take(2));
+            if (snippet.Length > 420) snippet = snippet[..420] + "…";
+            result.Add(new Item(-s.Ord, s.Section, s.Title, snippet, "اضغط لفتح القصة عند هذا الموضع ←"));
         }
         return result;
     }

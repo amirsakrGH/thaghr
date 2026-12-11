@@ -9,6 +9,11 @@ $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFile
         Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 6 not found. Install it: winget install JRSoftware.InnoSetup" }
 
+Write-Host "== Tests ==" -ForegroundColor Cyan
+# No installer is built from code whose tests fail
+dotnet test tests\Thaghr.Tests -c Release --nologo
+if ($LASTEXITCODE) { throw "tests failed" }
+
 Write-Host "== Clean ==" -ForegroundColor Cyan
 Remove-Item -Recurse -Force publish, bin, obj, installer\Output -ErrorAction SilentlyContinue
 
@@ -31,3 +36,7 @@ Write-Host "`n== Done ==" -ForegroundColor Green
 Get-ChildItem publish\*\Thaghr.exe, installer\Output\*.exe | ForEach-Object {
     '{0,-70} {1,7:N1} MB' -f $_.FullName.Replace("$PSScriptRoot\", ''), ($_.Length / 1MB)
 }
+# SHA-256 of each installer, so a downloaded copy can be checked against the published one
+Get-ChildItem installer\Output\*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+    "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf)
+} | Set-Content installer\Output\SHA256SUMS.txt -Encoding ascii -PassThru

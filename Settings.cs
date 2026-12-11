@@ -32,6 +32,7 @@ public static class Settings
     public static bool AsrHanafi = false;
     public static int PreAdhanMinutes = 10;       // 0 = بلا تنبيه قبل الأذان
     public static bool AdhanNotify = true;
+    public static bool AdhanThroughQuiet = true;   // الأذان يظهر رغم أوقات الهدوء والإيقاف المؤقت
     public static int[] Adjust = new int[6];      // تعديل يدوي بالدقائق: الفجر، الشروق، الظهر، العصر، المغرب، العشاء
     public static bool TimedAdhkar = true;        // أذكار الصباح بعد الفجر والمساء بعد العصر
     public static int MorningAt = 6 * 60, EveningAt = 16 * 60;   // عند إيقاف المواقيت
@@ -122,6 +123,7 @@ public static class Settings
         AsrHanafi = GetB("asr_hanafi", false);
         PreAdhanMinutes = GetI("pre_adhan", 10, 0, 60);
         AdhanNotify = GetB("adhan_notify", true);
+        AdhanThroughQuiet = GetB("adhan_through_quiet", true);
         var adj = (Database.GetSetting("adjust") ?? "").Split(',');
         for (int i = 0; i < 6; i++) Adjust[i] = i < adj.Length && int.TryParse(adj[i], out var a) ? Math.Clamp(a, -30, 30) : 0;
         TimedAdhkar = GetB("timed_adhkar", true);
@@ -175,7 +177,7 @@ public static class Settings
             ["quiet"] = B(QuietEnabled), ["quiet_from"] = QuietFrom.ToString(), ["quiet_to"] = QuietTo.ToString(),
             ["sound"] = B(Sound), ["friday"] = B(FridayReminders), ["hijri_events"] = B(HijriEventsOn),
             ["prayer"] = B(PrayerEnabled), ["city"] = CityKey, ["lat"] = D(Lat), ["lon"] = D(Lon), ["utc_offset"] = D(ManualUtcOffset),
-            ["method"] = Method, ["asr_hanafi"] = B(AsrHanafi), ["pre_adhan"] = PreAdhanMinutes.ToString(), ["adhan_notify"] = B(AdhanNotify),
+            ["method"] = Method, ["asr_hanafi"] = B(AsrHanafi), ["pre_adhan"] = PreAdhanMinutes.ToString(), ["adhan_notify"] = B(AdhanNotify), ["adhan_through_quiet"] = B(AdhanThroughQuiet),
             ["adjust"] = string.Join(",", Adjust), ["timed_adhkar"] = B(TimedAdhkar), ["morning_at"] = MorningAt.ToString(),
             ["evening_at"] = EveningAt.ToString(), ["hijri_adjust"] = HijriAdjust.ToString(),
             ["ramadan"] = B(RamadanMode), ["ramadan_remind"] = B(RamadanReminders), ["suhoor_min"] = SuhoorMinutes.ToString(),

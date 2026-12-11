@@ -213,6 +213,20 @@ static class UiSnapshot
             Settings.PlanEnabled = false; Settings.QuranWird = false; Settings.PlanStart = "";
             return f;
         });
+        // القارئ والرئيسية عند ١٥٠٪ و٢٠٠٪: أزرار الشريط والتنقل تكبر مع الخط فلا يُقص نصها
+        foreach (var scale in new[] { 1.5f, 2f })
+        {
+            var k = scale;
+            yield return ($"reader-x{(int)(k * 100)}", () =>
+            {
+                Theme.P = Palette.Get("thaghr"); Theme.Scale = k;
+                var f = new MainForm(null);
+                f.ShowSection(Database.Seerah);
+                f.GetType().GetMethod("OpenStory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(f, new object[] { 12, false, null });
+                return f;
+            });
+            yield return ($"home-x{(int)(k * 100)}", () => { Theme.P = Palette.Get("thaghr"); Theme.Scale = k; var f = new MainForm(null); f.ShowSection(MainForm.Home); return f; });
+        }
         // محاكاة ١٢٥٪ و١٥٠٪: الخطوط تكبر كما تكبر مع DPI، والتخطيط يجب ألا يتداخل
         foreach (var scale in new[] { 1.25f, 1.5f })
             foreach (var page in pages)

@@ -225,10 +225,14 @@ public class MainForm : Form
         _sidebarItems[2].Bounds = new Rectangle(0, 68 + nameH, w, subH);
         int itemH = _nav[0].Font.Height + 18;
         int y = 68 + nameH + subH + 16;
+        // قسم الأطفال يظهر عند تفعيله فقط. لا نقرأ b.Visible: تُرجع false والنافذة لم تظهر بعد
+        bool Shown(NavItem b) => (string)b.Tag != Database.Kids || Settings.KidsMode;
+        // نافذة قصيرة مع خط كبير: نقلّص الهوامش داخل العناصر بدل أن يغطي زر الإعدادات آخر قسم
+        int count = _nav.Count(Shown), room = _sidebar.ClientSize.Height - itemH - 14 - 8 - y;
+        if (count > 0 && count * (itemH + 4) > room) itemH = Math.Max(_nav[0].Font.Height + 4, room / count - 4);
         foreach (var b in _nav)
         {
-            // قسم الأطفال يظهر عند تفعيله فقط. لا نقرأ b.Visible: تُرجع false والنافذة لم تظهر بعد
-            bool show = (string)b.Tag != Database.Kids || Settings.KidsMode;
+            bool show = Shown(b);
             b.Visible = show;
             if (!show) continue;
             b.Bounds = new Rectangle(8, y, w - 16, itemH);
@@ -761,7 +765,7 @@ public class MainForm : Form
             }) { ForeColor = Theme.Text });
         }
         if (menu.Items.Count == 0) { menu.Dispose(); return; }
-        menu.Closed += (_, _) => BeginInvoke(new Action(menu.Dispose));
+        menu.Closed += (_, _) => BeginInvoke(new Action(() => { var f = menu.Font; menu.Dispose(); f.Dispose(); }));   // الخط أُنشئ لهذه القائمة وحدها
         menu.Show(screenPt);
     }
 

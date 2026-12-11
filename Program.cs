@@ -18,7 +18,8 @@ static class Program
         // أداة اللقطات (تطوير فقط) تعمل بقفل خاص حتى لا تتعارض مع نسخة مفتوحة من البرنامج
         string lockSuffix = "";
 #if DEBUG
-        if (args.Length == 2 && args[0] == "--snap") lockSuffix = "_snap" + Environment.ProcessId;
+        // اللقطات تكتب علامات وتحذفها: بيانات مؤقتة داخل مجلد اللقطات، لا بيانات المستخدم الحقيقية
+        if (args.Length == 2 && args[0] == "--snap") { lockSuffix = "_snap" + Environment.ProcessId; Database.DataDir = Path.Combine(Path.GetFullPath(args[1]), "data"); }
 #endif
         // نسخة واحدة فقط: التشغيل الثاني يُظهر نافذة النسخة الأولى ثم يخرج
         using var mutex = new Mutex(true, MutexName + lockSuffix, out bool createdNew);
@@ -54,6 +55,7 @@ static class Program
         bool startHidden = args.Contains("--tray");
         var ctx = new TrayContext(startHidden);
         var ui = SynchronizationContext.Current;
+        System.Diagnostics.Debug.Assert(ui != null, "TrayContext يجب أن ينشئ عنصر واجهة قبل هذا السطر");
         ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) => ui.Post(_ => ctx.ShowMain(), null), null, -1, false);
         Application.Run(ctx);
     }

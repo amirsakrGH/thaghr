@@ -13,9 +13,6 @@ public static class StoryData
         "موسى", "هارون", "ذو الكفل", "داود", "سليمان", "إلياس", "اليسع", "يونس", "زكريا", "يحيى", "عيسى", "محمد",
     };
 
-    /// <summary>فصول السيرة الموسّعة تحل محل الملخصات القديمة فقط بعد اكتمالها كلها (حتى لا يظهر قسم ناقص)</summary>
-    const int SeerahChaptersPlanned = 20;
-
     public static IEnumerable<StoryRow> All()
     {
         var files = ContentFiles.All().ToList();
@@ -29,24 +26,18 @@ public static class StoryData
                 yield return S(Database.Prophets, ord, "", f.Title, f.Subtitle, f.Body, f.Sources);
                 continue;
             }
-            string lessons = "## الدروس وربطها بحياة الجندي والمسلم المعاصر\n" + p.Lessons;
-            string narrative = ProphetsNarrative.Get(p.Name);
-            // إن توفر سرد متصل نستعمله، وإلا بقيت الصيغة المركزة (للأنبياء الذين لم يُفصّل القرآن قصصهم)
-            string body = narrative != null
-                ? narrative + "\n\n" + lessons
-                : "## نبذة تعريفية\n" + p.Intro + "\n\n" +
-                  "## أبرز محطات الابتلاء والصبر\n" + p.Trials + "\n\n" +
-                  "## المعجزات والآيات\n" + p.Miracles + "\n\n" + lessons;
+            // بلا ملف موسّع (بطاقة النبي ﷺ؛ سيرته المفصلة في قسم السيرة): الصيغة المركزة
+            string body = "## نبذة تعريفية\n" + p.Intro + "\n\n" +
+                          "## أبرز محطات الابتلاء والصبر\n" + p.Trials + "\n\n" +
+                          "## المعجزات والآيات\n" + p.Miracles + "\n\n" +
+                          "## الدروس وربطها بحياة الجندي والمسلم المعاصر\n" + p.Lessons;
             yield return S(Database.Prophets, ord, "", p.Name, p.Subtitle, body, p.Source);
         }
 
         foreach (var b in BattlesData.All()) yield return b;
         // الأرقام من ١٠٠ محجوزة لمواقف السيرة القصيرة أدناه (المفتاح section+ord فريد)
         var seerahFiles = files.Where(f => f.Section == Database.Seerah && f.Order < 100).OrderBy(f => f.Order).ToList();
-        if (seerahFiles.Count >= SeerahChaptersPlanned)
-            foreach (var f in seerahFiles) yield return S(Database.Seerah, f.Order, f.Group, f.Title, f.Subtitle, f.Body, f.Sources);
-        else
-            foreach (var s in SeerahData.All()) yield return s;
+        foreach (var f in seerahFiles) yield return S(Database.Seerah, f.Order, f.Group, f.Title, f.Subtitle, f.Body, f.Sources);
         foreach (var c in CompanionData.All()) yield return c;
         // قصص الأطفال المبسّطة (Content/kids)
         foreach (var f in files.Where(f => f.Section == Database.Kids).OrderBy(f => f.Order))

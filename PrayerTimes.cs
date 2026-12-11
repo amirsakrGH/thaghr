@@ -196,6 +196,16 @@ public static class PrayerTimes
             double isha = m.IshaMinutes > 0 ? sunset + m.IshaMinutes / 60.0 : SunAngleTime(jd, t[5] / 24, m.Isha, lat, ccw: false);
             t = new[] { fajr, sunrise, dhuhr, asr, sunset, isha };
         }
+        // خطوط العرض العالية: إن لم تبلغ الشمس زاوية الفجر/العشاء (أو بعُد الوقت جداً) فالحد = نسبة الزاوية من الليل
+        // (طريقة Angle-based في PrayTimes.org). في المدن العربية لا تتجاوز الأوقات هذا الحد فلا يتغير شيء
+        double night = 24 - (t[4] - t[1]);
+        double fajrMax = m.Fajr / 60 * night;
+        if (double.IsNaN(t[0]) || t[1] - t[0] > fajrMax) t[0] = t[1] - fajrMax;
+        if (m.IshaMinutes <= 0)
+        {
+            double ishaMax = m.Isha / 60 * night;
+            if (double.IsNaN(t[5]) || t[5] - t[4] > ishaMax) t[5] = t[4] + ishaMax;
+        }
 
         var result = new DateTime[6];
         for (int i = 0; i < 6; i++)
