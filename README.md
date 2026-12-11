@@ -43,6 +43,8 @@ It works **100% offline**: no internet, no accounts, no telemetry. Everything (c
 
 ## Install
 
+Download the latest installer from the [download page](https://amirsakrgh.github.io/thaghr/) or from [GitHub Releases](https://github.com/amirsakrGH/thaghr/releases/latest).
+
 1. Run `Thaghr_Setup_v2.2.1.exe` (no administrator rights needed).
 2. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. This appears because the installer isn't code-signed yet.
 3. Choose the optional desktop shortcut or «تشغيل مع بدء الويندوز».
@@ -82,4 +84,4 @@ The long stories are plain Markdown files in [`Content/`](Content/), so a review
 ## Licences
 
 - Fonts: **Cairo** and **Amiri**, both SIL Open Font License 1.1 (`Assets/Fonts/*-OFL.txt`).
-- App code: © 2026 Amir Sakr (licence to be decided).
+- App code: [MIT License](LICENSE), © 2026 Amir Sakr.

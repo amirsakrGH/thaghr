@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ثغر: اذكر ربك وكن على ثغرك</title>
+  <meta name="description" content="ثغر برنامج مجاني لويندوز: قصص الأنبياء والسيرة والبطولات، والأذكار، ومواقيت الصلاة. يعمل بلا إنترنت وبلا إعلانات ولا يجمع أي بيانات.">
+  <meta name="theme-color" content="#14181A">
+  <meta property="og:title" content="ثغر: اذكر ربك وكن على ثغرك">
+  <meta property="og:description" content="قصص الأنبياء والسيرة والأذكار ومواقيت الصلاة على حاسوبك، بلا إنترنت.">
+  <meta property="og:image" content="img/logo.png">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#download">تخطَّ إلى التنزيل</a>
+
+  <header class="hero">
+    <div class="hero__text">
+      <h1 class="brand">ثغر</h1>
+      <p class="motto">اذكر ربك وكن على ثغرك</p>
+      <p class="lede">رفيق هادئ بجوار ساعة ويندوز: قصص الأنبياء والسيرة والبطولات، والأذكار والأدعية بمصادرها، ومواقيت الصلاة لمدينتك. يعمل بلا إنترنت، بلا إعلانات، ولا يجمع أي بيانات.</p>
+
+      <div class="get" id="download">
+        <a class="get__btn" id="dl-main" href="https://github.com/amirsakrGH/thaghr/releases/latest">
+          <svg class="get__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          <span>تنزيل ثغر لويندوز</span>
+        </a>
+        <p class="get__meta">
+          <span id="dl-version">أحدث إصدار</span>
+          <span id="dl-size"></span>
+          <span>ويندوز ١٠ و١١</span>
+        </p>
+        <p class="get__alt">
+          <a id="dl-x86" href="https://github.com/amirsakrGH/thaghr/releases/latest">نسخة الأجهزة القديمة (٣٢ بت)</a>
+          <a href="https://github.com/amirsakrGH/thaghr/releases">كل الإصدارات</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <canvas id="gate3d"></canvas>
+      <img class="stage__fallback" src="img/logo.png" alt="" width="256" height="256">
+    </div>
+  </header>
+
+  <main>
+    <section class="tour" aria-labelledby="tour-title">
+      <h2 id="tour-title">ما في داخله</h2>
+      <div class="tour__body">
+        <ul class="tour__nav" role="tablist" aria-label="أقسام البرنامج">
+          <li><button role="tab" aria-selected="true" data-shot="home" data-alt="الصفحة الرئيسية «اليوم» في ثغر">
+            <strong>اليوم</strong><span>التاريخ الهجري، والصلاة القادمة، وذكر اليوم وقصته، وأكمل من حيث توقفت</span></button></li>
+          <li><button role="tab" aria-selected="false" data-shot="adhkar" data-alt="الأذكار والأدعية في ثغر">
+            <strong>الأذكار والأدعية</strong><span>الصباح والمساء وبعد الصلاة والنوم، وأدعية مصنفة، كلٌّ بمصدره</span></button></li>
+          <li><button role="tab" aria-selected="false" data-shot="prophets" data-alt="فهرس قصص الأنبياء في ثغر">
+            <strong>قصص الأنبياء والسيرة</strong><span>خمسة وعشرون نبياً، وعشرون فصلاً من السيرة، والغزوات والصحابة</span></button></li>
+          <li><button role="tab" aria-selected="false" data-shot="reader" data-alt="صفحة القراءة في ثغر: غزوة بدر الكبرى">
+            <strong>القراءة الطويلة</strong><span>فصول ووقت قراءة، وحفظ الموضع، والآيات بخط أميري، واختبار بعد كل قصة</span></button></li>
+          <li><button role="tab" aria-selected="false" data-shot="tasbih" data-alt="السبحة في ثغر">
+            <strong>السبحة</strong><span>هدف يومي، وأيام متتالية، وسجل أسبوع كامل</span></button></li>
+        </ul>
+        <figure class="tour__shot">
+          <img id="shot" src="img/home.png" alt="الصفحة الرئيسية «اليوم» في ثغر" width="1120" height="740" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="verse" aria-label="آية">
+      <p class="verse__text">﴿يَا أَيُّهَا الَّذِينَ آمَنُوا اصْبِرُوا وَصَابِرُوا وَرَابِطُوا وَاتَّقُوا اللَّهَ لَعَلَّكُمْ تُفْلِحُونَ﴾</p>
+      <p class="verse__ref">آل عمران: ٢٠٠</p>
+    </section>
+
+    <section class="install" aria-labelledby="install-title">
+      <h2 id="install-title">التثبيت في دقيقة</h2>
+      <ol class="steps">
+        <li><strong>نزّل الملف</strong><span>من زر التنزيل أعلاه. لا يحتاج البرنامج صلاحيات المسؤول.</span></li>
+        <li><strong>شغّل المثبّت</strong><span>إن ظهرت رسالة «حمى Windows جهاز الكمبيوتر» فاختر «مزيد من المعلومات» ثم «تشغيل على أي حال»، لأن المثبّت غير موقّع رقمياً بعد.</span></li>
+        <li><strong>اختر مدينتك</strong><span>من الإعدادات ← مواقيت الصلاة، فتظهر المواقيت والقبلة وتنبيهات الأذان.</span></li>
+      </ol>
+      <p class="install__note">بياناتك (المفضلة والتقدم والإعدادات) تبقى على جهازك وحده، والتحديث إلى إصدار أحدث يحافظ عليها.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>ثغر مفتوح المصدر برخصة MIT. <a href="https://github.com/amirsakrGH/thaghr">الكود على GitHub</a></p>
+    <p><a id="dl-sums" href="https://github.com/amirsakrGH/thaghr/releases/latest">بصمات SHA-256 للتحقق من الملف</a></p>
+  </footer>
+
+  <script src="app.js" defer></script>
+  <script type="module" src="gate3d.js"></script>
+</body>
+</html>
