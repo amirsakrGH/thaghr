@@ -47,16 +47,19 @@ public static class Database
         catch (Exception ex) { Log.Error("Migrate", ex); }
     }
 
-    /// <summary>يفتح القاعدة؛ لو كان الملف تالفاً يُنقل جانباً (thaghr.db.corrupt) ويُعاد إنشاؤه من المحتوى المدمج</summary>
+    /// <summary>يفتح القاعدة؛ لو كان الملف تالفاً فعلاً يُنقل جانباً (thaghr.db.corrupt-التاريخ) ويُعاد إنشاؤه من المحتوى المدمج</summary>
     public static bool TryInit()
     {
         MigrateOldData();
         try { Init(); return true; }
-        catch (Exception ex) { Log.Error("DB init", ex); }
+        // BUSY / LOCKED / IOERR / FULL / CANTOPEN مؤقتة، والأخطاء غير SQLite (المحتوى) ليست من الملف: لا نمس بيانات المستخدم
+        catch (SqliteException ex) when (ex.SqliteErrorCode is not (5 or 6 or 10 or 13 or 14)) { Log.Error("DB broken", ex); }
+        catch (Exception ex) { Log.Error("DB init", ex); return false; }
         try
         {
             SqliteConnection.ClearAllPools();
-            if (File.Exists(DbPath)) File.Move(DbPath, DbPath + ".corrupt", true);
+            // اسم بالتاريخ حتى لا تُمسح نسخة تالفة سابقة قد تكون فيها بيانات قابلة للإنقاذ
+            if (File.Exists(DbPath)) File.Move(DbPath, DbPath + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
             Init();
             return true;
         }

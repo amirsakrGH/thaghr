@@ -21,12 +21,14 @@ public static class ContentFiles
     /// <summary>المحتوى المدمج، وكل ملف من حزم التصحيح يحل محل نظيره (نفس القسم ونفس الرقم)</summary>
     public static IEnumerable<Doc> All()
     {
-        var packs = CorrectionPacks.Docs().ToDictionary(d => (d.Section, d.Order));
+        // ملفان مثبتان بنفس الرقم لا يُسقطان البرنامج: آخرهما (بترتيب الاسم) هو المعتمد
+        var packs = new Dictionary<(string, int), Doc>();
+        foreach (var d in CorrectionPacks.Docs()) packs[(d.Section, d.Order)] = d;
         foreach (var d in Embedded()) yield return packs.Remove((d.Section, d.Order), out var fix) ? fix with { Title = d.Section == Database.Prophets ? d.Title : fix.Title } : d;
         foreach (var extra in packs.Values) yield return extra;   // ملف جديد بلا نظير مدمج
     }
 
-    static IEnumerable<Doc> Embedded()
+    public static IEnumerable<Doc> Embedded()
     {
         var asm = typeof(ContentFiles).Assembly;
         foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("Thaghr.Content.") && n.EndsWith(".md")).OrderBy(n => n))

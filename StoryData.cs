@@ -19,7 +19,7 @@ public static class StoryData
     public static IEnumerable<StoryRow> All()
     {
         var files = ContentFiles.All().ToList();
-        var prophetFiles = files.Where(f => f.Section == Database.Prophets).ToDictionary(f => f.Title);
+        var prophetFiles = files.Where(f => f.Section == Database.Prophets).GroupBy(f => f.Title).ToDictionary(g => g.Key, g => g.First());
         foreach (var p in ProphetsData.All())
         {
             int ord = Array.IndexOf(ProphetOrder, p.Name) + 1;
@@ -41,7 +41,8 @@ public static class StoryData
         }
 
         foreach (var b in BattlesData.All()) yield return b;
-        var seerahFiles = files.Where(f => f.Section == Database.Seerah).OrderBy(f => f.Order).ToList();
+        // الأرقام من ١٠٠ محجوزة لمواقف السيرة القصيرة أدناه (المفتاح section+ord فريد)
+        var seerahFiles = files.Where(f => f.Section == Database.Seerah && f.Order < 100).OrderBy(f => f.Order).ToList();
         if (seerahFiles.Count >= SeerahChaptersPlanned)
             foreach (var f in seerahFiles) yield return S(Database.Seerah, f.Order, f.Group, f.Title, f.Subtitle, f.Body, f.Sources);
         else

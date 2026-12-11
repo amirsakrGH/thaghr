@@ -174,6 +174,7 @@ public class QuietHoursTests
 }
 
 /// <summary>قاعدة بيانات مؤقتة (لا تمس بيانات المستخدم): تصدير ← تغيير ← استيراد ← نفس البيانات</summary>
+[Collection("DataDir")]   // Database.DataDir و Quiz ثابتان: هذه الصفوف لا تعمل بالتوازي
 public class BackupTests
 {
     [Fact]
@@ -266,6 +267,7 @@ public class HijriEventsTests
         Assert.Equal(PrayerTimes.Cities.Length, PrayerTimes.Cities.Select(c => c.Key).Distinct().Count());
 }
 
+[Collection("DataDir")]
 public class QuizTests
 {
     [Fact]
@@ -293,6 +295,7 @@ public class QuizTests
     }
 }
 
+[Collection("DataDir")]
 public class CorrectionPackTests
 {
     static MemoryStream Zip(params (string Name, string Text)[] files)
@@ -342,5 +345,74 @@ public class CorrectionPackTests
             Assert.NotEqual("", CorrectionPacks.Signature());
         }
         finally { Database.DataDir = old; Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData("prophets/03-noah.md", "title: نوح\norder: 3\n---\nنص")]       // نفس الرقم مرتين في الحزمة
+    [InlineData("seerah/100.md", "title: موقف\norder: 100\n---\nنص")]           // أرقام مواقف السيرة محجوزة
+    [InlineData("prophets/77.md", "title: نوح\norder: 77\n---\nنص")]            // لا نبي بهذا الرقم
+    public void RejectsConflictingOrders(string name, string text) =>
+        Assert.Throws<InvalidDataException>(() => CorrectionPacks.Validate(Zip(("prophets/03-nuh.md", Good), (name, text))));
+
+    /// <summary>كان تصحيحان مثبتان لنفس القصة (أو سيرة برقم ١٠٠) يُفشلان التعبئة فلا يفتح البرنامج أبداً</summary>
+    [Fact]
+    public void ConflictingInstalledFixesDoNotBreakStartup()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-pack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(Path.Combine(dir, "packs", "seerah"));
+            Directory.CreateDirectory(Path.Combine(dir, "packs", "prophets"));
+            File.WriteAllBytes(Path.Combine(dir, "thaghr.db"), Array.Empty<byte>());
+            File.WriteAllText(Path.Combine(dir, "packs", "seerah", "01-a.md"), "title: أ\norder: 1\n---\nنص أ");
+            File.WriteAllText(Path.Combine(dir, "packs", "seerah", "01-b.md"), "title: ب\norder: 1\n---\nنص ب");
+            File.WriteAllText(Path.Combine(dir, "packs", "seerah", "100.md"), "title: ج\norder: 100\n---\nنص");
+            File.WriteAllText(Path.Combine(dir, "packs", "prophets", "77.md"), "title: نوح\norder: 77\n---\nنص");
+            Assert.True(Database.TryInit());
+            Assert.Equal("نص ب", Database.GetBody(Database.Seerah, 1));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Fact]
+    public void NewFixReplacesOlderFixForSameStory()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-pack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, "thaghr.db"), Array.Empty<byte>());
+            Assert.True(Database.TryInit());
+            foreach (var (name, body) in new[] { ("seerah/01-a.md", "الأول"), ("seerah/01-b.md", "الثاني") })
+            {
+                string pack = Path.Combine(dir, "p.thaghr-pack");
+                using (var z = Zip((name, "title: ت\norder: 1\n---\n" + body)))
+                    File.WriteAllBytes(pack, z.ToArray());
+                CorrectionPacks.Import(pack);
+                File.Delete(pack);
+            }
+            Assert.Equal(1, CorrectionPacks.Count);
+            Assert.Equal("الثاني", Database.GetBody(Database.Seerah, 1));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Fact]
+    public void CorruptDatabaseIsMovedAsideWithoutOverwriting()
+    {
+        string old = Database.DataDir, dir = Path.Combine(Path.GetTempPath(), "thaghr-db-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Database.DataDir = dir;
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "thaghr.db.corrupt"), "older backup");
+            File.WriteAllText(Path.Combine(dir, "thaghr.db"), new string('x', 4096));   // ليس ملف SQLite
+            Assert.True(Database.TryInit());
+            Assert.Equal("older backup", File.ReadAllText(Path.Combine(dir, "thaghr.db.corrupt")));
+            Assert.Single(Directory.GetFiles(dir, "thaghr.db.corrupt-*"));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Database.DataDir = old; try { Directory.Delete(dir, true); } catch { } }
     }
 }

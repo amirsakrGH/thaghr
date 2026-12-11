@@ -17,6 +17,8 @@ public static class CorrectionPacks
     public static Dictionary<string, string> Validate(Stream zip)
     {
         var files = new Dictionary<string, string>();
+        var orders = new HashSet<(string, int)>();
+        HashSet<(string, int)> embedded = null;
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true);
         foreach (var e in archive.Entries)
         {
@@ -33,8 +35,16 @@ public static class CorrectionPacks
             // مسار بمجلد واحد معروف واسم ملف ‎.md فقط: لا «..» ولا مسارات أعمق (تمنع الكتابة خارج المجلد)
             if (parts.Length != 2 || !Sections.Contains(parts[0]) || !parts[1].EndsWith(".md") || parts[1].Contains(".."))
                 throw new InvalidDataException($"ملف غير مسموح في الحزمة: «{e.FullName}»");
-            if (ContentFiles.Parse(parts[0], text) == null)
+            var doc = ContentFiles.Parse(parts[0], text);
+            if (doc == null)
                 throw new InvalidDataException($"الملف «{e.FullName}» ينقصه العنوان أو الرقم (title / order) أو الفاصل ---");
+            // رقمان متماثلان في قسم واحد، أو رقم بلا مكان له، كان يُفشل تعبئة المحتوى فلا يفتح البرنامج
+            if (!orders.Add((doc.Section, doc.Order)))
+                throw new InvalidDataException($"رقم القصة {doc.Order} مكرر في قسم «{doc.Section}» داخل الحزمة");
+            if (doc.Section == Database.Prophets && !(embedded ??= ContentFiles.Embedded().Select(d => (d.Section, d.Order)).ToHashSet()).Contains((doc.Section, doc.Order)))
+                throw new InvalidDataException($"لا توجد قصة نبي بالرقم {doc.Order} لتصحيحها («{e.FullName}»)");
+            if (doc.Section == Database.Seerah && doc.Order >= 100)
+                throw new InvalidDataException($"أرقام السيرة من ١٠٠ فما فوق محجوزة («{e.FullName}»)");
             files[parts[0] + "/" + Path.GetFileName(parts[1])] = text;
         }
         if (files.Count == 0) throw new InvalidDataException("الحزمة لا تحتوي أي ملف تصحيح");
@@ -62,6 +72,18 @@ public static class CorrectionPacks
         if (new FileInfo(path).Length > MaxPackBytes) throw new InvalidDataException("الحزمة كبيرة جداً");
         Dictionary<string, string> files;
         using (var fs = File.OpenRead(path)) files = Validate(fs);
+        // تصحيح سابق لنفس القصة باسم ملف آخر يُحذف، فلا يبقى ملفان بنفس الرقم
+        foreach (var (rel, text) in files)
+        {
+            if (rel == "quiz.txt") continue;
+            var sec = rel.Split('/')[0];
+            int order = ContentFiles.Parse(sec, text).Order;
+            string dir = Path.Combine(Dir, sec);
+            if (!Directory.Exists(dir)) continue;
+            foreach (var old in Directory.GetFiles(dir, "*.md"))
+                if (Path.GetFileName(old) != Path.GetFileName(rel) && ContentFiles.Parse(sec, File.ReadAllText(old, System.Text.Encoding.UTF8))?.Order == order)
+                    File.Delete(old);
+        }
         foreach (var (rel, text) in files)
         {
             string target = Path.Combine(Dir, rel.Replace('/', Path.DirectorySeparatorChar));

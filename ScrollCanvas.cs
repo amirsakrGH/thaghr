@@ -56,7 +56,11 @@ public abstract class ScrollCanvas : Control
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
+        if (Width == 0 || Height == 0) return;   // تصغير النافذة: لا نعيد التخطيط بحجم صفري فيضيع الموضع
+        // نحفظ الموضع نسبةً لا بكسلات، لأن تغيّر العرض يعيد لفّ الأسطر فيتغير طول المحتوى
+        double pos = _contentH > 0 ? _scrollY / (double)_contentH : 0;
         Relayout();
+        _scrollY = (int)(pos * _contentH);
         ClampScroll();
         Invalidate();
     }
@@ -82,13 +86,13 @@ public abstract class ScrollCanvas : Control
     int _acc = -1;
 
     /// <summary>ينقل التحديد إلى عنصر، يُظهره، ويُبلغ قارئ الشاشة ليقرأه</summary>
-    void MoveAcc(int index)
+    void MoveAcc(int index, bool scroll = true)
     {
         var items = AccItems();
         if (items.Count == 0) return;
         _acc = Math.Clamp(index, 0, items.Count - 1);
         var r = items[_acc].Bounds;
-        if (r.Top < _scrollY || r.Bottom > _scrollY + Height) ScrollTo(r.Top - Math.Max(0, (Height - r.Height) / 3));
+        if (scroll && (r.Top < _scrollY || r.Bottom > _scrollY + Height)) ScrollTo(r.Top - Math.Max(0, (Height - r.Height) / 3));
         Invalidate();
         AccessibilityNotifyClients(AccessibleEvents.Focus, _acc);
         AccessibilityNotifyClients(AccessibleEvents.Selection, _acc);
@@ -102,7 +106,10 @@ public abstract class ScrollCanvas : Control
         // أول عنصر ظاهر على الشاشة
         int first = 0;
         for (int i = 0; i < items.Count; i++) if (items[i].Bounds.Bottom > _scrollY) { first = i; break; }
-        MoveAcc(_acc >= 0 && _acc < items.Count ? _acc : first);
+        // العنصر المحدد سابقاً يُستعاد فقط إن كان ظاهراً؛ وإلا قفزنا إليه عند العودة للنافذة (Alt+Tab) فضاع موضع القراءة
+        bool accVisible = _acc >= 0 && _acc < items.Count &&
+                          items[_acc].Bounds.Bottom > _scrollY && items[_acc].Bounds.Top < _scrollY + Height;
+        MoveAcc(accVisible ? _acc : first, scroll: false);   // عودة التركيز لا تحرّك التمرير أبداً
     }
 
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
