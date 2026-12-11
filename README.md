@@ -1,87 +1,125 @@
-# ثغر (Thaghr)
+<div dir="rtl">
 
-> «اذكر ربك وكن على ثغرك»
+<p align="center"><img src="docs/img/logo.png" width="120" alt="شعار ثغر"></p>
 
-**ثغر** is a calm, lightweight Windows companion for remembrance. In Arabic, a *thaghr* is a frontier post guarded by a vigilant soldier. The app sits quietly next to the clock, reminds you of Allah at a gentle pace, and gives you well-sourced reading when you have time.
+<h1 align="center">ثغر</h1>
 
-It works **100% offline**: no internet, no accounts, no telemetry. Everything (content, fonts, prayer-time maths) is inside one EXE.
+<p align="center"><b>اذكر ربك وكن على ثغرك</b></p>
 
-## Features
+<p align="center">
+<a href="https://amirsakrgh.github.io/thaghr/"><b>صفحة التنزيل</b></a> ·
+<a href="https://github.com/amirsakrGH/thaghr/releases/latest">أحدث إصدار</a>
+</p>
 
-- **اليوم (Home):** Hijri date, today's prayer times with "next prayer in…", ذكر اليوم, قصة اليوم, «أكمل من حيث توقفت», today's tasbeeh.
-- **الأذكار والأدعية:** morning, evening, after prayer, sleep, waking, and categorized du'as with sources. Right-click → copy or add to favorites.
-- **Long reading:** stories of the prophets and messengers, the Seerah, Islamic history and companions. Chapters (☰ الفصول), reading time, saved position, completion %, focus mode (F11), and a choice of reading font (Cairo / Amiri).
-- **Quiet reminders** every 5/10/15/30/60 min or a custom interval. You choose the categories, quiet hours, an optional sound, and can pause for 30 minutes, 1 hour or until tomorrow morning from the tray (remembered across restarts).
-- **Offline prayer times:** about 150 cities (Egypt, the Arab world, Turkey, South Asia, Europe, the Americas) or manual coordinates, 5 calculation methods (default: Egyptian General Authority of Survey), Shafi'i/Hanafi Asr, per-prayer minute adjustments, reminders before and at adhan.
-- **Timed adhkar** after Fajr and Asr, and **Friday reminders** (al-Kahf, salawat, the hour of response).
-- **Tasbeeh:** daily goal, streak, 7-day history. Click or press Space to count.
-- **Ramadan mode** (automatic in Ramadan only): iftar and suhoor countdown on Home, gentle suhoor/iftar reminders, and Umm al-Qura's 120-minute Isha.
-- **Weekly reading plan:** one story every day / 2 days / 3 days / week, from the prophets, the Seerah or both, with a Home card ("next story", progress, ahead/behind) and a reminder that opens the story.
-- **Paragraph bookmarks:** right-click any paragraph → «ضع علامة». Bookmarks appear in «المفضلة» and in the chapters menu, and open exactly at that paragraph.
-- **Search opens the story at the matching paragraph** (highlighted).
-- **Qibla direction** for your city: on Home and as a compass in Settings → مواقيت الصلاة.
-- **Friday card:** "Did you read al-Kahf today?" with a ✓ that also silences the Kahf reminder.
-- **Hijri seasons** (optional): the ten days of Dhul-Hijjah, Arafah, Eid, Ashura/Tasu'a and the white days, each with its hadith source, on Home and as a reminder the evening before.
-- **Daily Quran wird tracker** (optional): you read from your own mushaf and log pages with one click; the card shows today's pages, your page in the khatma (of 604), days left and your streak.
-- **Reading streak** on Home, **night theme switching automatically** at dusk and dawn (optional), and the **window remembers its size and position**.
-- **Quiz after each story** («✎ اختبر نفسك», 3 questions for each prophet and each Seerah chapter).
-- **Children's mode** (optional): «قصص للأطفال», 24 simplified prophet stories in larger text, each ending with «ماذا نتعلّم؟».
-- **Print / save as PDF** a chapter or a whole story (🖨 in the reader).
-- **Screen-reader support:** every drawn list (Home, story index, reader, adhkar) exposes its items to Narrator/NVDA; ↑/↓ moves item by item and Enter opens.
-- **Correction packs:** a reviewer can send one `.thaghr-pack` file (a zip of corrected story files and/or `quiz.txt`). Settings → النظام → «استيراد حزمة تصحيح…» checks the whole pack before installing it, and «إزالة كل التصحيحات» returns to the original text.
-- **Show / hide diacritics.** The original text is never changed, and Quranic verses keep their diacritics by default.
-- **Arabic search** that ignores diacritics and أ/إ/آ، ة/ه، ى/ي differences.
-- **4 reading themes:** رَقّ (warm light), سَكينة (cool light), ليل (navy), **ثغر** (olive, default). All pass WCAG AA contrast.
-- **Backup / restore** of settings, favorites, progress and tasbeeh in one file.
-- Fully right-to-left, keyboard friendly (Ctrl+F, Ctrl+,, F11, Esc, Ctrl+1…8), sharp on high-DPI screens.
+## ما معنى «ثغر»؟
 
-## System requirements
+في قديم الزمان، كانت للبلاد أطرافٌ بعيدة على حدودها: ممرٌّ بين جبلين، أو حصنٌ على شاطئ، أو بابٌ في سور. هذه المواضع هي التي يُخشى أن يدخل منها العدو، وكانت العرب تسمّي كل واحد منها **ثغراً**، والجمع **ثغور**.
 
-- Windows 10 version 1809 or newer, or Windows 11 (x64; an x86 build is also provided).
-- Nothing else: .NET and the fonts are inside the app.
-- About 10 MB of RAM in the tray, about 60 MB with the window open, and ~0% CPU when idle.
+وعلى كل ثغر كان يقف رجلٌ لا ينام حين ينام الناس. عينه على الأفق، ويده على سلاحه، ويعلم أن البلد كله آمنٌ ما دام هو في مكانه. هذا هو **المرابط**، وفي فضله قال النبي ﷺ: «رِباطُ يومٍ في سبيل الله خيرٌ من الدنيا وما عليها» (رواه البخاري).
 
-## Install
+واليوم لكلٍّ منّا ثغره الخاص: قلبٌ يحرسه من الغفلة، ووقتٌ يحرسه من الضياع، ولسانٌ يحرسه بالذكر. ومن لطائف اللغة أن «الثغر» يعني الفم أيضاً، فكأن الذكر نفسه رباطٌ على ثغر.
 
-Download the latest installer from the [download page](https://amirsakrgh.github.io/thaghr/) or from [GitHub Releases](https://github.com/amirsakrGH/thaghr/releases/latest).
+من هنا جاء الاسم. البرنامج لا يطلب منك أن تترك ما بيدك، بل أن تبقى في مكانك منتبهاً، وأن تذكر ربك وأنت على ثغرك.
 
-1. Run `Thaghr_Setup_v2.2.1.exe` (no administrator rights needed).
-2. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. This appears because the installer isn't code-signed yet.
-3. Choose the optional desktop shortcut or «تشغيل مع بدء الويندوز».
+<p align="center"><img src="docs/img/home.png" width="720" alt="الصفحة الرئيسية في ثغر"></p>
 
-Your data is stored only on your PC in `%LOCALAPPDATA%\Thaghr\`. When you uninstall, you're asked whether to keep it. Upgrading from «الجندى بطوط» keeps your settings, favorites and progress automatically.
+## ما هو التطبيق؟
 
-## Build from source
+**ثغر** برنامج صغير وهادئ لويندوز. يجلس بجوار الساعة، ويذكّرك بالله من حين لآخر برسالة لطيفة لا تقطع عملك. وحين يكون عندك وقت، يفتح لك قصصاً وأذكاراً موثّقة لتقرأها.
 
-Requirements on the build PC: [.NET 10 SDK](https://dotnet.microsoft.com/download) and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+- **يعمل بلا إنترنت** تماماً: كل المحتوى والخطوط وحساب المواقيت داخل البرنامج نفسه.
+- **مجاني ومفتوح المصدر**، بلا إعلانات ولا حسابات.
+- **لا يجمع أي بيانات.** كل ما تحفظه يبقى على جهازك وحده.
+
+## ماذا تجد فيه؟
+
+### كل يوم
+- **صفحة «اليوم»:** التاريخ الهجري، ومواقيت الصلاة مع الوقت الباقي على الصلاة القادمة، وذكر اليوم، وقصة اليوم، وزر «أكمل من حيث توقفت».
+- **تذكيرات هادئة** كل ٥ أو ١٠ أو ١٥ أو ٣٠ أو ٦٠ دقيقة، أو المدة التي تختارها. وتختار أنت نوع التذكير، وأوقات الهدوء، والصوت، ويمكنك إيقافها مؤقتاً من أيقونة البرنامج بجوار الساعة.
+- **مواقيت الصلاة بلا إنترنت** لنحو ١٥٠ مدينة، أو لموقعك بالإحداثيات، مع ٥ طرق حساب (الافتراضية: الهيئة المصرية العامة للمساحة)، وتنبيه قبل الأذان وعنده.
+- **اتجاه القبلة** لمدينتك، في الصفحة الرئيسية وكبوصلة في الإعدادات.
+- **السبحة:** هدف يومي، وأيام متتالية، وسجل أسبوع كامل. انقر أو اضغط المسافة للعدّ.
+
+### الأذكار والأدعية
+- أذكار الصباح والمساء، وبعد الصلاة، والنوم، والاستيقاظ، وأدعية مصنّفة، **كلٌّ بمصدره**.
+- تذكير بأذكار الصباح بعد الفجر، وأذكار المساء بعد العصر.
+- **يوم الجمعة:** تذكير بسورة الكهف، والصلاة على النبي ﷺ، وساعة الإجابة.
+
+### القراءة
+- **قصص الأنبياء والرسل، والسيرة النبوية، والغزوات، وسير الصحابة.**
+- فصول، ووقت قراءة تقديري، وحفظ موضعك، ونسبة ما قرأت، ووضع تركيز بلا مشتّتات (F11).
+- **علامات على الفقرات:** انقر بالزر الأيمن على أي فقرة واختر «ضع علامة»، فتعود إليها مباشرة من «المفضلة».
+- **اختبار قصير بعد كل قصة** («✎ اختبر نفسك»).
+- **خطة قراءة أسبوعية:** قصة كل يوم أو يومين أو ثلاثة أو أسبوع، مع بطاقة تُظهر تقدّمك.
+- **قصص للأطفال** (اختياري): ٢٤ قصة نبي بأسلوب مبسّط وخط أكبر، وكل قصة تنتهي بـ«ماذا نتعلّم؟».
+- **طباعة** فصل أو قصة كاملة، أو حفظها ملف PDF.
+
+### مواسم وعادات
+- **وضع رمضان** يعمل تلقائياً في رمضان وحده: العدّ التنازلي للإفطار والسحور وتذكير بهما.
+- **مواسم هجرية** (اختياري): عشر ذي الحجة، ويوم عرفة، والعيد، وعاشوراء، والأيام البيض، كلٌّ بحديثه ومصدره.
+- **ورد القرآن اليومي** (اختياري): تقرأ من مصحفك وتسجّل الصفحات بنقرة، فيُظهر لك البرنامج موضعك في الختمة وأيامك المتتالية.
+
+### راحة العين والاستخدام
+- **أربعة مظاهر للقراءة:** رَقّ، وسَكينة، وليل، و**ثغر** (الافتراضي)، وكلها بتباين ألوان مريح ومطابق لمعايير الإتاحة. ويمكن أن يتحوّل البرنامج للمظهر الليلي وحده عند المغرب.
+- **إظهار التشكيل أو إخفاؤه**، مع بقاء التشكيل على الآيات دائماً.
+- **بحث عربي ذكي** يتجاهل التشكيل والفروق بين أ/إ/آ، وة/ه، وى/ي، ويفتح القصة عند الفقرة المطابقة.
+- **يدعم قارئات الشاشة** (الراوي وNVDA)، ويُستخدم بلوحة المفاتيح بالكامل.
+- **نسخ احتياطي واستعادة** للإعدادات والمفضلة والتقدّم والسبحة في ملف واحد.
+
+## التثبيت
+
+1. نزّل المثبّت من [صفحة التنزيل](https://amirsakrgh.github.io/thaghr/) أو من [أحدث إصدار](https://github.com/amirsakrGH/thaghr/releases/latest). اختر `Thaghr_Setup_vX.Y.Z.exe` لمعظم الأجهزة، أو نسخة `_x86` للأجهزة القديمة (٣٢ بت).
+2. شغّل المثبّت. لا يحتاج صلاحيات المسؤول.
+3. إن ظهرت رسالة «حمى Windows جهاز الكمبيوتر»، فاختر «مزيد من المعلومات» ثم «تشغيل على أي حال». تظهر هذه الرسالة لأن المثبّت غير موقّع رقمياً بعد.
+4. من الإعدادات ← مواقيت الصلاة، اختر مدينتك.
+
+**المتطلبات:** ويندوز ١٠ (الإصدار 1809 أو أحدث) أو ويندوز ١١. لا يحتاج شيئاً آخر، فكل ما يلزمه داخل البرنامج. ويستهلك نحو ١٠ ميجابايت من الذاكرة وهو بجوار الساعة.
+
+**بياناتك** محفوظة على جهازك فقط في `%LOCALAPPDATA%\Thaghr\`. التحديث إلى إصدار أحدث يحافظ عليها، وعند إلغاء التثبيت يسألك البرنامج هل تريد الاحتفاظ بها.
+
+## اختصارات لوحة المفاتيح
+
+| الاختصار | العمل |
+|---|---|
+| `Ctrl+F` | البحث |
+| `Ctrl+,` | الإعدادات |
+| `Ctrl+1` … `Ctrl+8` | التنقل بين الأقسام |
+| `F11` | وضع التركيز في القراءة |
+| `Esc` | الرجوع |
+| `المسافة` | العدّ في السبحة |
+
+## المحتوى ومصادره
+
+المحتوى مأخوذ من مصادر أهل السنة الموثوقة فقط: القرآن الكريم وتفاسير ابن كثير والطبري والسعدي، وصحيحا البخاري ومسلم والسنن، و«قصص الأنبياء» و«البداية والنهاية» لابن كثير، و«الرحيق المختوم» وسيرة ابن هشام و«زاد المعاد»، و«حصن المسلم» للأذكار. وفي آخر كل قصة مصادرها.
+
+القصص الطويلة ملفات نصية بسيطة في مجلد [`Content/`](Content/)، فيستطيع أي مراجع تصحيحها دون معرفة بالبرمجة. ومن وجد خطأً يمكنه إرسال **حزمة تصحيح** (ملف `.thaghr-pack`) يستوردها المستخدم من الإعدادات ← النظام، ويمكن إزالتها في أي وقت والعودة إلى النص الأصلي.
+
+- ما أُنجز من المحتوى: [CONTENT_PROGRESS.md](CONTENT_PROGRESS.md)
+- ما ينتظر مراجعة أهل العلم: [CONTENT_REVIEW.md](CONTENT_REVIEW.md)
+
+## للمطوّرين
+
+يلزم على جهاز البناء: [.NET 10 SDK](https://dotnet.microsoft.com/download)، وInno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-# clean → publish (x64 + x86, self-contained single EXE) → installers → prints paths and sizes
+# يشغّل الاختبارات، ثم يبني نسختي 64 و32 بت، ثم المثبّتين وملف البصمات
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-| Command | What it does |
+| الأمر | العمل |
 |---|---|
-| `dotnet build` | Debug build |
-| `dotnet test tests/Thaghr.Tests` | 51 unit tests (prayer times, Qibla, diacritics, search, theme contrast, quiet hours, backup round-trip, Hijri events, quiz, correction packs) |
-| `bin\Debug\net10.0-windows\Thaghr.exe --snap <folder>` | Dev only: renders every screen in every theme to PNG and reports overlapping controls |
-| `bin\Debug\net10.0-windows\Thaghr.exe --make-icon <projectDir>` | Dev only: regenerates `Assets/app.ico`, `Assets/logo.png` and the installer images from `Logo.cs` |
+| `dotnet build` | بناء نسخة التطوير |
+| `dotnet test tests/Thaghr.Tests` | تشغيل الاختبارات (المواقيت، والقبلة، والتشكيل، والبحث، وتباين الألوان، والنسخ الاحتياطي، وحزم التصحيح…) |
+| `Thaghr.exe --snap <مجلد>` | للتطوير فقط: يصوّر كل الشاشات بكل المظاهر ويكشف العناصر المتداخلة |
+| `Thaghr.exe --make-icon <مجلد المشروع>` | للتطوير فقط: يعيد توليد الأيقونة وصور المثبّت من `Logo.cs` |
 
-The version number is `<Version>` in `Thaghr.csproj`. The output goes to `installer/Output/Thaghr_Setup_vX.Y.Z.exe`.
+رقم الإصدار في `<Version>` داخل `Thaghr.csproj`، والمثبّت يخرج في `installer/Output/`.
 
-## Content and sources
+ملفات أخرى: [REVIEW_REPORT.md](REVIEW_REPORT.md) (المراجعة الفنية)، و[SUGGESTIONS.md](SUGGESTIONS.md) (أفكار للإصدارات القادمة)، و[APP_REVIEW_AND_MOBILE.md](APP_REVIEW_AND_MOBILE.md) (مراجعة التطبيق ودراسة نسخة الجوال).
 
-Content comes only from trusted Ahl al-Sunnah sources: the Quran and the tafsirs of Ibn Kathir, al-Tabari and al-Sa'di; Sahih al-Bukhari, Sahih Muslim and the Sunan; Ibn Kathir's *Qisas al-Anbiya* and *al-Bidaya wal-Nihaya*; *al-Raheeq al-Makhtum*, Ibn Hisham, *Zad al-Ma'ad*; and Hisn al-Muslim for adhkar. Every story ends with its sources.
+## الرخصة
 
-The long stories are plain Markdown files in [`Content/`](Content/), so a reviewer can correct them without programming. Progress is in [CONTENT_PROGRESS.md](CONTENT_PROGRESS.md), and items awaiting a scholar's check are in [CONTENT_REVIEW.md](CONTENT_REVIEW.md).
+- كود البرنامج: [رخصة MIT](LICENSE)، © 2026 Amir Sakr.
+- الخطّان **Cairo** و**Amiri** برخصة SIL Open Font License 1.1 (`Assets/Fonts/*-OFL.txt`).
 
-## Project files
-
-- [REVIEW_REPORT.md](REVIEW_REPORT.md): full technical review (security, design, themes, tests, installer).
-- [SUGGESTIONS.md](SUGGESTIONS.md): ideas for later versions.
-- [design/logo-options/](design/logo-options/): the three logo concepts (open `index.html`).
-
-## Licences
-
-- Fonts: **Cairo** and **Amiri**, both SIL Open Font License 1.1 (`Assets/Fonts/*-OFL.txt`).
-- App code: [MIT License](LICENSE), © 2026 Amir Sakr.
+</div>
